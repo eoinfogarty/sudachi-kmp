@@ -16,9 +16,8 @@ val requireNatives = providers.gradleProperty("sudachi.requireNatives")
     .getOrElse(false)
 
 java {
-    toolchain {
-        languageVersion.set(JavaLanguageVersion.of(17))
-    }
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
 }
 
 tasks.named<ProcessResources>("processResources") {
