@@ -106,8 +106,7 @@ jobs:
           rust-targets: x86_64-pc-windows-msvc
 
       - name: Build Windows x64 native binary
-        shell: bash
-        run: ./gradlew buildSudachiJvm --no-configuration-cache
+        run: .\gradlew.bat buildSudachiJvm --no-configuration-cache
 
       - uses: actions/upload-artifact@v4
         with:

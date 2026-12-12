@@ -11,10 +11,12 @@ import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
+import org.gradle.process.ExecOperations
 import java.io.File
 import java.nio.file.Files
 import java.security.MessageDigest
 import java.util.Locale
+import javax.inject.Inject
 
 private const val SUDACHI_RS_REPO = "https://github.com/WorksApplications/sudachi.rs.git"
 private const val SUDACHI_RS_REV = "5de0410b6edfd428fc510cc9763440772e9619d5"
@@ -47,24 +49,24 @@ internal object SudachiRustSupport {
         }
     }
 
-    fun ensureRustTarget(triple: String, workingDir: File) {
+    fun ensureRustTarget(execOps: ExecOperations, triple: String, workingDir: File) {
         if (isCommandAvailable("rustup")) {
-            exec(workingDir, listOf("rustup", "target", "add", triple))
+            exec(execOps, workingDir, listOf("rustup", "target", "add", triple))
         }
     }
 
-    fun preparePatchedSudachiRepo(workDir: File, patchFile: File): File {
+    fun preparePatchedSudachiRepo(execOps: ExecOperations, workDir: File, patchFile: File): File {
         val forkDir = File(workDir, "sudachi.rs")
         forkDir.parentFile.mkdirs()
         if (!File(forkDir, ".git").isDirectory) {
-            exec(workDir, listOf("git", "clone", "--filter=blob:none", SUDACHI_RS_REPO, forkDir.absolutePath))
+            exec(execOps, workDir, listOf("git", "clone", "--filter=blob:none", SUDACHI_RS_REPO, forkDir.absolutePath))
         } else {
-            exec(forkDir, listOf("git", "remote", "set-url", "origin", SUDACHI_RS_REPO))
+            exec(execOps, forkDir, listOf("git", "remote", "set-url", "origin", SUDACHI_RS_REPO))
         }
-        exec(forkDir, listOf("git", "fetch", "--depth", "1", "origin", SUDACHI_RS_REV))
-        exec(forkDir, listOf("git", "checkout", "--force", "--detach", SUDACHI_RS_REV))
-        exec(forkDir, listOf("git", "reset", "--hard", SUDACHI_RS_REV))
-        exec(forkDir, listOf("git", "apply", patchFile.absolutePath))
+        exec(execOps, forkDir, listOf("git", "fetch", "--depth", "1", "origin", SUDACHI_RS_REV))
+        exec(execOps, forkDir, listOf("git", "checkout", "--force", "--detach", SUDACHI_RS_REV))
+        exec(execOps, forkDir, listOf("git", "reset", "--hard", SUDACHI_RS_REV))
+        exec(execOps, forkDir, listOf("git", "apply", patchFile.absolutePath))
         return forkDir
     }
 
@@ -91,14 +93,16 @@ internal object SudachiRustSupport {
         File(file.parentFile, "${file.name}.sha256").writeText("$hex\n")
     }
 
-    fun exec(workingDir: File, command: List<String>, extraEnv: Map<String, String> = emptyMap()) {
-        val builder = ProcessBuilder(command)
-            .directory(workingDir)
-            .inheritIO()
-        builder.environment().putAll(extraEnv)
-        val exitCode = builder.start().waitFor()
-        if (exitCode != 0) {
-            throw GradleException("Command failed with exit code $exitCode: ${command.joinToString(" ")}")
+    fun exec(
+        execOps: ExecOperations,
+        workingDir: File,
+        command: List<String>,
+        extraEnv: Map<String, String> = emptyMap(),
+    ) {
+        execOps.exec {
+            this.workingDir = workingDir
+            commandLine(command)
+            environment(extraEnv)
         }
     }
 
@@ -112,7 +116,9 @@ internal object SudachiRustSupport {
     }
 }
 
-abstract class BuildSudachiJvmTask : DefaultTask() {
+abstract class BuildSudachiJvmTask @Inject constructor(
+    private val execOps: ExecOperations,
+) : DefaultTask() {
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val rustDir: DirectoryProperty
@@ -131,8 +137,9 @@ abstract class BuildSudachiJvmTask : DefaultTask() {
         val spec = SudachiRustSupport.jvmTargets[platform]
             ?: throw GradleException("Unsupported JVM target platform: $platform")
         val rust = rustDir.get().asFile
-        SudachiRustSupport.ensureRustTarget(spec.rustTriple, rust)
+        SudachiRustSupport.ensureRustTarget(execOps, spec.rustTriple, rust)
         SudachiRustSupport.exec(
+            execOps,
             rust,
             listOf(
                 "cargo",
@@ -157,7 +164,9 @@ abstract class BuildSudachiJvmTask : DefaultTask() {
     }
 }
 
-abstract class BuildSudachiAndroidTask : DefaultTask() {
+abstract class BuildSudachiAndroidTask @Inject constructor(
+    private val execOps: ExecOperations,
+) : DefaultTask() {
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val rustDir: DirectoryProperty
@@ -187,9 +196,9 @@ abstract class BuildSudachiAndroidTask : DefaultTask() {
             Triple("x86_64", "x86_64-linux-android", "x86_64-linux-android24-clang$clangSuffix"),
             Triple("armeabi-v7a", "armv7-linux-androideabi", "armv7a-linux-androideabi24-clang$clangSuffix"),
         )
-        abis.forEach { (_, triple, _) -> SudachiRustSupport.ensureRustTarget(triple, rust) }
+        abis.forEach { (_, triple, _) -> SudachiRustSupport.ensureRustTarget(execOps, triple, rust) }
 
-        val forkDir = SudachiRustSupport.preparePatchedSudachiRepo(work, patchFile.get().asFile)
+        val forkDir = SudachiRustSupport.preparePatchedSudachiRepo(execOps, work, patchFile.get().asFile)
         val crateDir = SudachiRustSupport.stageCrate(rust, work)
         val patchPath = File(forkDir, "sudachi").absolutePath.replace('\\', '/')
         val arPath = File(toolchainBin, arName).absolutePath
@@ -207,6 +216,7 @@ abstract class BuildSudachiAndroidTask : DefaultTask() {
                         "-C link-arg=-Wl,-soname,libsudachi_kmp.so -C link-arg=-Wl,-z,max-page-size=16384",
                 )
                 SudachiRustSupport.exec(
+                    execOps,
                     rust,
                     listOf(
                         "cargo",
@@ -261,7 +271,9 @@ abstract class BuildSudachiAndroidTask : DefaultTask() {
     }
 }
 
-abstract class BuildSudachiIosTask : DefaultTask() {
+abstract class BuildSudachiIosTask @Inject constructor(
+    private val execOps: ExecOperations,
+) : DefaultTask() {
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val rustDir: DirectoryProperty
@@ -290,8 +302,9 @@ abstract class BuildSudachiIosTask : DefaultTask() {
             else -> throw GradleException("Unsupported iOS target: ${requestedTarget.get()}")
         }
         for ((name, triple) in targets) {
-            SudachiRustSupport.ensureRustTarget(triple, rust)
+            SudachiRustSupport.ensureRustTarget(execOps, triple, rust)
             SudachiRustSupport.exec(
+                execOps,
                 rust,
                 listOf(
                     "cargo",
@@ -315,7 +328,9 @@ abstract class BuildSudachiIosTask : DefaultTask() {
     }
 }
 
-abstract class BuildSudachiWasmTask : DefaultTask() {
+abstract class BuildSudachiWasmTask @Inject constructor(
+    private val execOps: ExecOperations,
+) : DefaultTask() {
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val rustDir: DirectoryProperty
@@ -335,12 +350,13 @@ abstract class BuildSudachiWasmTask : DefaultTask() {
         val rust = rustDir.get().asFile
         val work = workDir.get().asFile
         val out = outputDir.get().asFile
-        SudachiRustSupport.ensureRustTarget("wasm32-unknown-unknown", rust)
-        val forkDir = SudachiRustSupport.preparePatchedSudachiRepo(work, patchFile.get().asFile)
+        SudachiRustSupport.ensureRustTarget(execOps, "wasm32-unknown-unknown", rust)
+        val forkDir = SudachiRustSupport.preparePatchedSudachiRepo(execOps, work, patchFile.get().asFile)
         val crateDir = SudachiRustSupport.stageCrate(rust, work)
         val patchPath = File(forkDir, "sudachi").absolutePath.replace('\\', '/')
         try {
             SudachiRustSupport.exec(
+                execOps,
                 rust,
                 listOf(
                     "cargo",
@@ -363,6 +379,7 @@ abstract class BuildSudachiWasmTask : DefaultTask() {
             out.deleteRecursively()
             out.mkdirs()
             SudachiRustSupport.exec(
+                execOps,
                 rust,
                 listOf(
                     "wasm-bindgen",

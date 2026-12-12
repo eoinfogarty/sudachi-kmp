@@ -98,5 +98,4 @@ jobs:
           rust-targets: x86_64-pc-windows-msvc
 
       - name: Fetch dictionary, build Windows x64, and run JVM parity tests
-        shell: bash
-        run: ./gradlew fetchTestDictionary buildSudachiJvm :sudachi-kmp:jvmTest :natives:windows-x64:verifyNativeJar --no-configuration-cache
+        run: .\gradlew.bat fetchTestDictionary buildSudachiJvm :sudachi-kmp:jvmTest :natives:windows-x64:verifyNativeJar --no-configuration-cache
