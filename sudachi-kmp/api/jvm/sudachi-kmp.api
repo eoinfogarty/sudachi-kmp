@@ -52,7 +52,7 @@ public final class ie/redstar/sudachi/SudachiAnalyzerFactoriesKt {
 	public static final fun fromPath (Lie/redstar/sudachi/SudachiAnalyzer$Companion;Ljava/lang/String;)Lie/redstar/sudachi/SudachiAnalyzer;
 }
 
-public class ie/redstar/sudachi/SudachiException : java/lang/RuntimeException {
+public final class ie/redstar/sudachi/SudachiException : java/lang/RuntimeException {
 	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 }
@@ -63,10 +63,5 @@ public final class ie/redstar/sudachi/SudachiMetadata {
 	public static final field ENGINE_VERSION Ljava/lang/String;
 	public static final field INSTANCE Lie/redstar/sudachi/SudachiMetadata;
 	public static final field OFFSET_CONVENTION Ljava/lang/String;
-}
-
-public final class ie/redstar/sudachi/SudachiUnavailableException : ie/redstar/sudachi/SudachiException {
-	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 }
 

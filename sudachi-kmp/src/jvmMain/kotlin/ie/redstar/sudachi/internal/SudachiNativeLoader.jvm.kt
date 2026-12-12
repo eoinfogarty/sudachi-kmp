@@ -1,7 +1,7 @@
 package ie.redstar.sudachi.internal
 
+import ie.redstar.sudachi.SudachiException
 import ie.redstar.sudachi.SudachiMetadata
-import ie.redstar.sudachi.SudachiUnavailableException
 import java.io.File
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
@@ -27,16 +27,24 @@ internal actual object SudachiNativeLoader {
             get() = "io.github.eoinfogarty:sudachi-kmp-natives-$platformKey"
     }
 
+    private val SUPPORTED_PLATFORMS: Map<String, PlatformSpec> = mapOf(
+        "macos-arm64" to PlatformSpec("macos-arm64", "libsudachi_kmp.dylib"),
+        "macos-x64" to PlatformSpec("macos-x64", "libsudachi_kmp.dylib"),
+        "linux-x64" to PlatformSpec("linux-x64", "libsudachi_kmp.so"),
+        "linux-arm64" to PlatformSpec("linux-arm64", "libsudachi_kmp.so"),
+        "windows-x64" to PlatformSpec("windows-x64", "sudachi_kmp.dll"),
+    )
+
     private val loadError: Throwable? by lazy {
         runCatching { loadNativeLibrary() }.exceptionOrNull()
     }
 
     actual fun ensureLoaded() {
         loadError?.let { error ->
-            if (error is SudachiUnavailableException) {
+            if (error is SudachiException) {
                 throw error
             }
-            throw SudachiUnavailableException(
+            throw SudachiException(
                 error.message ?: "Sudachi native library is unavailable",
                 error,
             )
@@ -62,14 +70,6 @@ internal actual object SudachiNativeLoader {
         }
         return SUPPORTED_PLATFORMS["$osFamily-$archFamily"]
     }
-
-    private val SUPPORTED_PLATFORMS: Map<String, PlatformSpec> = mapOf(
-        "macos-arm64" to PlatformSpec("macos-arm64", "libsudachi_kmp.dylib"),
-        "macos-x64" to PlatformSpec("macos-x64", "libsudachi_kmp.dylib"),
-        "linux-x64" to PlatformSpec("linux-x64", "libsudachi_kmp.so"),
-        "linux-arm64" to PlatformSpec("linux-arm64", "libsudachi_kmp.so"),
-        "windows-x64" to PlatformSpec("windows-x64", "sudachi_kmp.dll"),
-    )
 
     private fun loadNativeLibrary() {
         val explicitPath = System.getProperty(NATIVE_PATH_PROPERTY)
@@ -97,7 +97,7 @@ internal actual object SudachiNativeLoader {
     private fun loadConfiguredPath(explicitPath: String) {
         val file = File(explicitPath)
         if (!file.isFile) {
-            throw SudachiUnavailableException(
+            throw SudachiException(
                 "Configured native library at -D$NATIVE_PATH_PROPERTY='$explicitPath' does not exist",
             )
         }
@@ -109,25 +109,31 @@ internal actual object SudachiNativeLoader {
         classLoader: ClassLoader = SudachiNativeLoader::class.java.classLoader,
         cacheBaseDir: Path = Path.of(System.getProperty("java.io.tmpdir"), "sudachi-kmp"),
     ): Path? {
-        val stream = classLoader.getResourceAsStream(spec.resourcePath) ?: return null
-        val bytes = stream.use { it.readBytes() }
-        val shaFromResource = classLoader.getResourceAsStream("${spec.resourcePath}.sha256")
+        val shaHint = classLoader.getResourceAsStream("${spec.resourcePath}.sha256")
             ?.use { it.readBytes().decodeToString().trim().lowercase(Locale.ROOT) }
             ?.takeIf { it.isNotEmpty() }
+
+        if (shaHint != null) {
+            val cached = cacheTargetPath(cacheBaseDir, spec, shaHint)
+            if (Files.isRegularFile(cached) && Files.size(cached) > 0L) {
+                return cached
+            }
+        }
+
+        val stream = classLoader.getResourceAsStream(spec.resourcePath) ?: return null
+        val bytes = stream.use { it.readBytes() }
         val actualSha = sha256Hex(bytes)
-        if (shaFromResource != null && shaFromResource != actualSha) {
-            throw SudachiUnavailableException(
+        if (shaHint != null && shaHint != actualSha) {
+            throw SudachiException(
                 "Checksum mismatch for classpath resource ${spec.resourcePath}",
             )
         }
-        val cacheKey = "${SudachiMetadata.ENGINE_VERSION}-${actualSha.take(HEX_CHARS_FOR_CACHE)}"
-        val targetDir = cacheBaseDir.resolve(cacheKey).resolve(spec.platformKey)
-        Files.createDirectories(targetDir)
-        val targetFile = targetDir.resolve(spec.libraryFileName)
+        val targetFile = cacheTargetPath(cacheBaseDir, spec, actualSha)
+        Files.createDirectories(targetFile.parent)
         if (Files.isRegularFile(targetFile) && Files.size(targetFile) == bytes.size.toLong()) {
             return targetFile
         }
-        val tempFile = Files.createTempFile(targetDir, spec.libraryFileName, ".tmp")
+        val tempFile = Files.createTempFile(targetFile.parent, spec.libraryFileName, ".tmp")
         try {
             Files.write(tempFile, bytes)
             try {
@@ -149,7 +155,7 @@ internal actual object SudachiNativeLoader {
     internal fun buildMissingArtifactException(
         spec: PlatformSpec?,
         cause: Throwable? = null,
-    ): SudachiUnavailableException {
+    ): SudachiException {
         val message = if (spec != null) {
             "Sudachi native library is unavailable for ${spec.platformKey}. " +
                 "Add '${spec.mavenArtifact}' (or 'io.github.eoinfogarty:sudachi-kmp-natives-all') " +
@@ -160,7 +166,12 @@ internal actual object SudachiNativeLoader {
             "Sudachi native library is unavailable for unsupported platform $os ($arch). " +
                 "Set -D$NATIVE_PATH_PROPERTY to supply a compatible native library."
         }
-        return SudachiUnavailableException(message, cause)
+        return SudachiException(message, cause)
+    }
+
+    private fun cacheTargetPath(cacheBaseDir: Path, spec: PlatformSpec, shaHex: String): Path {
+        val cacheKey = "${SudachiMetadata.ENGINE_VERSION}-${shaHex.take(HEX_CHARS_FOR_CACHE)}"
+        return cacheBaseDir.resolve(cacheKey).resolve(spec.platformKey).resolve(spec.libraryFileName)
     }
 
     private fun sha256Hex(bytes: ByteArray): String {

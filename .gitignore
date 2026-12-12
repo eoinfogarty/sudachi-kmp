@@ -2,6 +2,7 @@
 build/
 **/build/
 rust/target/
+kotlin-js-store/
 .idea/
 *.iml
 .kotlin/

@@ -47,8 +47,7 @@ abstract class StageAndroidJniLibsTask : DefaultTask() {
         out.mkdirs()
 
         val src = sourceDir.orNull?.asFile
-        val abis = listOf("arm64-v8a", "x86_64", "armeabi-v7a")
-        for (abi in abis) {
+        for (abi in listOf("arm64-v8a", "x86_64", "armeabi-v7a")) {
             val so = src?.resolve("$abi/libsudachi_kmp.so")
             if (so != null && so.isFile) {
                 val dest = out.resolve("$abi/libsudachi_kmp.so")
@@ -56,7 +55,7 @@ abstract class StageAndroidJniLibsTask : DefaultTask() {
                 so.copyTo(dest, overwrite = true)
             } else if (requireNatives.get()) {
                 throw GradleException(
-                    "Missing Android JNI binary for $abi at ${src?.resolve("$abi/libsudachi_kmp.so")?.absolutePath}"
+                    "Missing Android JNI binary for $abi at ${src?.resolve("$abi/libsudachi_kmp.so")?.absolutePath}",
                 )
             }
         }
@@ -84,28 +83,18 @@ fun detectHostJvmPlatform(): String? {
 }
 
 val hostJvmPlatform = detectHostJvmPlatform()
-val wasmResourcesOutput = layout.buildDirectory.dir("generated/sudachi/wasmResources")
+val wasmBinaryOutput = layout.buildDirectory.dir("generated/sudachi/wasmBinaries")
 
-val buildSudachiWasm = tasks.register<Exec>("buildSudachiWasm") {
+val prepareWasmBinaries = tasks.register<Sync>("prepareWasmBinaries") {
     group = "sudachi"
-    description = "Builds the Rust/WASM module with wasm-bindgen."
-    workingDir = rootDir
-    commandLine("bash", rootProject.file("scripts/build-wasm.sh").absolutePath)
-    inputs.files(rootProject.fileTree("rust") { exclude("target/**") })
-    inputs.file(rootProject.file("scripts/build-wasm.sh"))
-    outputs.dir(rootProject.layout.buildDirectory.dir("sudachi-wasm"))
-    onlyIf { !usePrebuilt }
-}
-
-val prepareWasmResources = tasks.register<Sync>("prepareWasmResources") {
-    group = "sudachi"
-    description = "Stages Sudachi WASM binaries and JS Worker bridge into wasmJsMain resources."
+    description = "Stages compiled Sudachi WASM binaries into wasmJsMain resources."
     if (!usePrebuilt) {
-        dependsOn(buildSudachiWasm)
+        dependsOn(rootProject.tasks.named("buildSudachiWasm"))
     }
     val wasmOutDir = rootProject.layout.buildDirectory.dir("sudachi-wasm")
+    val mustExist = requireNatives
     doFirst {
-        if (requireNatives) {
+        if (mustExist) {
             val wasmDir = wasmOutDir.get().asFile
             listOf("sudachi_kmp_wasm.js", "sudachi_kmp_wasm_bg.wasm").forEach { fileName ->
                 val target = wasmDir.resolve(fileName)
@@ -115,24 +104,10 @@ val prepareWasmResources = tasks.register<Sync>("prepareWasmResources") {
             }
         }
     }
-    into(wasmResourcesOutput.map { it.dir("ie/redstar/sudachi") })
+    into(wasmBinaryOutput.map { it.dir("ie/redstar/sudachi") })
     from(wasmOutDir) {
         include("sudachi_kmp_wasm.js", "sudachi_kmp_wasm_bg.wasm")
     }
-    from(rootProject.file("wasm")) {
-        include("bridge.mjs", "worker.mjs")
-    }
-}
-
-val buildSudachiAndroid = tasks.register<Exec>("buildSudachiAndroid") {
-    group = "sudachi"
-    description = "Builds Android JNI shared libraries for arm64-v8a, x86_64, and armeabi-v7a."
-    workingDir = rootDir
-    commandLine("bash", rootProject.file("scripts/build-android.sh").absolutePath)
-    inputs.files(rootProject.fileTree("rust") { exclude("target/**") })
-    inputs.file(rootProject.file("scripts/build-android.sh"))
-    outputs.dir(rootProject.layout.buildDirectory.dir("native/android"))
-    onlyIf { !usePrebuilt }
 }
 
 val requireNativesFlag = requireNatives
@@ -140,7 +115,7 @@ val prepareAndroidJniLibs = tasks.register<StageAndroidJniLibsTask>("prepareAndr
     group = "sudachi"
     description = "Stages Android JNI shared libraries for AAR packaging."
     if (!usePrebuilt) {
-        dependsOn(buildSudachiAndroid)
+        dependsOn(rootProject.tasks.named("buildSudachiAndroid"))
     }
     sourceDir.set(rootProject.layout.buildDirectory.dir("native/android"))
     requireNatives.set(requireNativesFlag)
@@ -220,7 +195,7 @@ kotlin {
             implementation(libs.kotlinx.serialization.json)
         }
         wasmJsMain {
-            resources.srcDir(wasmResourcesOutput)
+            resources.srcDir(wasmBinaryOutput)
         }
         wasmJsTest.dependencies {
             implementation(libs.kotlin.test)
@@ -233,13 +208,11 @@ kotlin {
         iosSimulatorArm64Target to "ios-simulator-arm64",
     ).forEach { (nativeTarget: KotlinNativeTarget, artifactName) ->
         val capTarget = nativeTarget.name.replaceFirstChar { it.uppercaseChar() }
-        val nativeBuild = tasks.register<Exec>("buildSudachi$capTarget") {
+        val nativeBuild = tasks.register<BuildSudachiIosTask>("buildSudachi$capTarget") {
             group = "sudachi"
-            workingDir = rootDir
-            commandLine("bash", rootProject.file("scripts/build-ios.sh").absolutePath, artifactName)
-            inputs.files(rootProject.fileTree("rust") { exclude("target/**") })
-            inputs.file(rootProject.file("scripts/build-ios.sh"))
-            outputs.file(rootProject.layout.buildDirectory.file("native/ios/$artifactName/libsudachi_kmp.a"))
+            rustDir.set(rootProject.layout.projectDirectory.dir("rust"))
+            requestedTarget.set(artifactName)
+            outputDir.set(rootProject.layout.buildDirectory.dir("native/ios"))
             onlyIf { !usePrebuilt }
         }
         nativeTarget.compilations.getByName("main").cinterops.create("sudachi_kmp") {
@@ -270,7 +243,7 @@ androidComponents {
 }
 
 tasks.matching { it.name == "wasmJsProcessResources" }.configureEach {
-    dependsOn(prepareWasmResources)
+    dependsOn(prepareWasmBinaries)
 }
 
 tasks.withType<Test>().configureEach {
@@ -317,8 +290,9 @@ detekt {
 tasks.register("verifyCorePackaging") {
     group = "verification"
     description = "Verifies Android AAR JNI/Proguard contents and Web WASM resources."
-    dependsOn("bundleAndroidMainAar", prepareWasmResources)
+    dependsOn("bundleAndroidMainAar", prepareWasmBinaries)
     val aarFile = layout.buildDirectory.file("outputs/aar/sudachi-kmp.aar")
+    val staticWasmResources = project.file("src/wasmJsMain/resources/ie/redstar/sudachi")
     doLast {
         val aar = aarFile.get().asFile
         check(aar.isFile) { "Expected AAR at ${aar.absolutePath}" }
@@ -332,10 +306,11 @@ tasks.register("verifyCorePackaging") {
                 check(zip.getEntry(entry) != null) { "Missing $entry in ${aar.name}" }
             }
         }
-        val wasmDir = wasmResourcesOutput.get().asFile.resolve("ie/redstar/sudachi")
-        listOf("sudachi_kmp_wasm.js", "sudachi_kmp_wasm_bg.wasm", "bridge.mjs", "worker.mjs").forEach { name ->
-            check(wasmDir.resolve(name).isFile) { "Missing WASM resource: $name" }
+        val wasmDir = wasmBinaryOutput.get().asFile.resolve("ie/redstar/sudachi")
+        listOf("sudachi_kmp_wasm.js", "sudachi_kmp_wasm_bg.wasm").forEach { name ->
+            check(wasmDir.resolve(name).isFile) { "Missing WASM binary resource: $name" }
         }
+        check(staticWasmResources.resolve("worker.mjs").isFile) { "Missing worker.mjs resource" }
     }
 }
 

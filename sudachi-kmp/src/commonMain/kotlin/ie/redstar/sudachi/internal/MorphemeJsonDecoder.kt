@@ -1,7 +1,7 @@
 package ie.redstar.sudachi.internal
 
 import ie.redstar.sudachi.Morpheme
-import ie.redstar.sudachi.SudachiUnavailableException
+import ie.redstar.sudachi.SudachiException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -43,7 +43,7 @@ internal fun decodeMorphemes(payload: String): List<Morpheme> = try {
             ?.toString()
     }.getOrNull()
     if (error != null) {
-        throw SudachiUnavailableException("Sudachi analysis failed: $error", exception)
+        throw SudachiException("Sudachi analysis failed: $error", exception)
     }
-    throw SudachiUnavailableException("Invalid Sudachi bridge response", exception)
+    throw SudachiException("Invalid Sudachi bridge response", exception)
 }

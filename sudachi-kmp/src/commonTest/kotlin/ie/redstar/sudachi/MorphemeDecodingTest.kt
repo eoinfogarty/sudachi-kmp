@@ -72,12 +72,12 @@ class MorphemeDecodingTest {
 
     @Test
     fun decodeMorphemesSurfacesErrorsAsUnavailable() {
-        val error = assertFailsWith<SudachiUnavailableException> {
+        val error = assertFailsWith<SudachiException> {
             decodeMorphemes("""{"error":"dictionary missing"}""")
         }
         assertTrue(error.message.orEmpty().contains("dictionary missing"))
 
-        assertFailsWith<SudachiUnavailableException> {
+        assertFailsWith<SudachiException> {
             decodeMorphemes("{not valid json")
         }
     }

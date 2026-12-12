@@ -88,13 +88,13 @@ class IosSudachiIntegrationTest {
 
         // Calling close() twice must remain idempotent and post-close calls must fail cleanly.
         pathAnalyzer.close()
-        assertFailsWith<SudachiUnavailableException> { pathAnalyzer.warmUp() }
-        assertFailsWith<SudachiUnavailableException> { pathAnalyzer.analyze("猫") }
+        assertFailsWith<SudachiException> { pathAnalyzer.warmUp() }
+        assertFailsWith<SudachiException> { pathAnalyzer.analyze("猫") }
     }
 
     @Test
     fun missingDictionaryReportsUnavailable() {
-        assertFailsWith<SudachiUnavailableException> {
+        assertFailsWith<SudachiException> {
             SudachiAnalyzer.fromPath("/missing/sudachi-system.dic")
         }
     }

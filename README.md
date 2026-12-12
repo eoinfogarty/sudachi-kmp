@@ -5,7 +5,7 @@ Kotlin Multiplatform Japanese morphological analyzer powered by [sudachi.rs](htt
 - **Android** (`minSdk = 24`): `arm64-v8a`, `x86_64`, `armeabi-v7a` (`jniLibs` bundled in AAR + ProGuard/R8 consumer rules)
 - **JVM / Desktop** (JVM 17): `macos-arm64`, `macos-x64`, `linux-x64`, `linux-arm64`, `windows-x64` (split native artifacts or `sudachi-kmp-natives-all`)
 - **iOS**: `iosArm64`, `iosSimulatorArm64` (static `.a` archives embedded inside cinterop klibs — zero manual Xcode linker flags)
-- **Web (`wasmJs`)**: dedicated Web Worker + `wasm-bindgen` runtime (`sudachi_kmp_wasm.js`, `sudachi_kmp_wasm_bg.wasm`, `bridge.mjs`, `worker.mjs`) bundled as `wasmJsMain` resources
+- **Web (`wasmJs`)**: dedicated Web Worker + `wasm-bindgen` runtime (`sudachi_kmp_wasm.js`, `sudachi_kmp_wasm_bg.wasm`, `worker.mjs`) bundled as `wasmJsMain` resources
 
 Dictionaries remain external to the library so host applications control dictionary flavor (`small` / `core` / `full`), delivery, caching, and updates independently.
 
@@ -78,38 +78,31 @@ val morphemes = analyzer.analyze("寿司を食べました。", SplitMode.B)
 analyzer.close()
 ```
 
-You can also initialize a browser analyzer from an in-memory `ByteArray` via `SudachiAnalyzer.fromBytes(bytes, config)` (chunked transfer into the dedicated Web Worker).
-
 ## API Highlights
 
 - **`Morpheme`**: `surface`, `dictionaryForm`, `reading`, `normalizedForm`, `partOfSpeech`, UTF-16 `start` / `endExclusive` offsets, and `isOov`.
 - **`SplitMode`**: `A`, `B` (default), `C`.
 - **`SudachiMetadata`**: Exposes bundled `sudachi.rs` `ENGINE_VERSION` (`0.7.0`), `ENGINE_REVISION`, and `OFFSET_CONVENTION` (`UTF-16 code-unit offsets`).
+- **`SudachiException`**: Raised when the engine, native binary, dictionary, or Web Worker cannot load, fails analysis, or has already been closed.
 - **Concurrency & Lifecycle**:
   - `analyze()` runs on the caller's coroutine context (wrap in `withContext(Dispatchers.Default)` as needed).
   - JVM & Android guard native handles with a `ReentrantReadWriteLock` (parallel `analyze()` under read lock, exclusive `close()` under write lock).
   - iOS guards native calls and disposal with `NSLock`.
-  - Web isolates each `SudachiAnalyzer` to its own Worker instance with no global singleton.
-  - Calls after `close()` throw `SudachiUnavailableException`.
+  - Web isolates each `SudachiAnalyzer` to its own Worker instance managed directly from Kotlin (`wasmJsMain`).
 
 ## Building & Testing Locally
 
-Prerequisites: JDK 17+, Rust (`cargo`, `rustup`), `wasm-bindgen-cli`, Node.js 20+, Android NDK (for Android `.so` builds), and Xcode (on macOS for iOS builds).
+Prerequisites: JDK 17+, Rust (`cargo`, `rustup`), `wasm-bindgen-cli` (`0.2.128`), Node.js 20+, Android NDK (for Android `.so` builds), and Xcode (on macOS for iOS builds).
 
 ```bash
 # 1. Fetch pinned SudachiDict core for local parity tests (never packaged in artifacts)
-./scripts/fetch-test-dictionary.sh
+./gradlew fetchTestDictionary
 
 # 2. Build native / WASM binaries for your host
-./scripts/build-jvm.sh macos-arm64
-./scripts/build-android.sh
-./scripts/build-ios.sh all
-./scripts/build-wasm.sh
+./gradlew buildSudachiJvm buildSudachiAndroid buildSudachiIos buildSudachiWasm
 
-# 3. Run Node bridge tests, 30-case WASM corpus parity, Detekt, apiCheck, and KMP tests
-node --test wasm/bridge.test.mjs
-node scripts/verify-wasm-reference.mjs build/test-dictionary/system.dic
-./gradlew detekt apiCheck check verifyPackaging
+# 3. Run 30-case WASM corpus parity, Detekt, apiCheck, KMP tests, and packaging checks
+./gradlew verifyWasmReference detekt apiCheck check verifyPackaging
 ```
 
 ## License

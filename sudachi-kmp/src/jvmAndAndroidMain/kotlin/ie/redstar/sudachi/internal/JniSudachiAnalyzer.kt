@@ -3,7 +3,7 @@ package ie.redstar.sudachi.internal
 import ie.redstar.sudachi.Morpheme
 import ie.redstar.sudachi.SplitMode
 import ie.redstar.sudachi.SudachiAnalyzer
-import ie.redstar.sudachi.SudachiUnavailableException
+import ie.redstar.sudachi.SudachiException
 import java.util.concurrent.locks.ReentrantReadWriteLock
 import kotlin.concurrent.read
 import kotlin.concurrent.write
@@ -17,7 +17,7 @@ internal class JniSudachiAnalyzer(
         lock.read {
             val activeHandle = handle
             if (activeHandle == 0L) {
-                throw SudachiUnavailableException("SudachiAnalyzer is closed")
+                throw SudachiException("SudachiAnalyzer is closed")
             }
             if (text.isEmpty()) {
                 return emptyList()
@@ -25,7 +25,7 @@ internal class JniSudachiAnalyzer(
             val payload = try {
                 SudachiJni.analyzeMode(activeHandle, text, mode.toNativeByte())
             } catch (error: UnsatisfiedLinkError) {
-                throw SudachiUnavailableException("Sudachi JNI analyze entry point is unavailable", error)
+                throw SudachiException("Sudachi JNI analyze entry point is unavailable", error)
             }
             return decodeMorphemes(payload)
         }
@@ -34,7 +34,7 @@ internal class JniSudachiAnalyzer(
     override suspend fun warmUp() {
         lock.read {
             if (handle == 0L) {
-                throw SudachiUnavailableException("SudachiAnalyzer is closed")
+                throw SudachiException("SudachiAnalyzer is closed")
             }
         }
     }

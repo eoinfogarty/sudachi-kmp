@@ -19,19 +19,9 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-java@v5
+      - uses: ./.github/actions/setup-toolchain
         with:
-          distribution: temurin
-          java-version: 21
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: >
+          rust-targets: >
             aarch64-apple-darwin,
             x86_64-apple-darwin,
             aarch64-apple-ios,
@@ -40,42 +30,18 @@ jobs:
             aarch64-linux-android,
             x86_64-linux-android,
             armv7-linux-androideabi
+          install-wasm: "true"
+          ensure-android-ndk: "true"
 
-      - uses: actions/cache@v4
-        id: cache-wasm-bindgen
-        with:
-          path: ~/.cargo/bin/wasm-bindgen*
-          key: wasm-bindgen-0.2.128-${{ runner.os }}-${{ runner.arch }}
-
-      - name: Install wasm-bindgen-cli 0.2.128
-        if: steps.cache-wasm-bindgen.outputs.cache-hit != 'true'
-        run: cargo install --locked wasm-bindgen-cli --version 0.2.128
-
-      - name: Ensure Android NDK
+      - name: Fetch dictionary and build all native targets
         run: |
-          if [ -z "$(ls -A "$ANDROID_HOME/ndk" 2>/dev/null || true)" ]; then
-            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865" >/dev/null
-          fi
+          ./gradlew fetchTestDictionary buildSudachiJvm -Psudachi.jvmTarget=macos-arm64 --no-configuration-cache
+          ./gradlew buildSudachiJvm -Psudachi.jvmTarget=macos-x64 --no-configuration-cache
+          ./gradlew buildSudachiIos buildSudachiAndroid buildSudachiWasm --no-configuration-cache
 
-      - name: Fetch pinned test dictionary
-        run: ./scripts/fetch-test-dictionary.sh
-
-      - name: Build JVM, iOS, Android, and WASM binaries
+      - name: Run quality checks, corpus parity, tests, and packaging verification
         run: |
-          ./scripts/build-jvm.sh macos-arm64
-          ./scripts/build-jvm.sh macos-x64
-          ./scripts/build-ios.sh all
-          ./scripts/build-android.sh
-          ./scripts/build-wasm.sh
-
-      - name: Verify JS bridge and 30-case WASM corpus parity
-        run: |
-          node --test wasm/bridge.test.mjs
-          node scripts/verify-wasm-reference.mjs build/test-dictionary/system.dic
-
-      - name: Run Detekt, API check, tests, and packaging verification
-        run: |
-          ./gradlew detekt apiCheck \
+          ./gradlew verifyWasmReference detekt apiCheck \
             :sudachi-kmp:jvmTest \
             :sudachi-kmp:iosSimulatorArm64Test \
             :sudachi-kmp:testAndroidHostTest \
@@ -87,58 +53,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-java@v5
+      - uses: ./.github/actions/setup-toolchain
         with:
-          distribution: temurin
-          java-version: 21
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: >
+          rust-targets: >
             x86_64-unknown-linux-gnu,
             wasm32-unknown-unknown,
             aarch64-linux-android,
             x86_64-linux-android,
             armv7-linux-androideabi
+          install-wasm: "true"
+          ensure-android-ndk: "true"
 
-      - uses: actions/cache@v4
-        id: cache-wasm-bindgen
-        with:
-          path: ~/.cargo/bin/wasm-bindgen*
-          key: wasm-bindgen-0.2.128-${{ runner.os }}-${{ runner.arch }}
+      - name: Fetch dictionary and build Linux x64, Android, and WASM targets
+        run: ./gradlew fetchTestDictionary buildSudachiJvm buildSudachiAndroid buildSudachiWasm --no-configuration-cache
 
-      - name: Install wasm-bindgen-cli 0.2.128
-        if: steps.cache-wasm-bindgen.outputs.cache-hit != 'true'
-        run: cargo install --locked wasm-bindgen-cli --version 0.2.128
-
-      - name: Ensure Android NDK
+      - name: Run quality checks, corpus parity, tests, and packaging verification
         run: |
-          if [ -z "$(ls -A "$ANDROID_HOME/ndk" 2>/dev/null || true)" ]; then
-            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865" >/dev/null
-          fi
-
-      - name: Fetch pinned test dictionary
-        run: ./scripts/fetch-test-dictionary.sh
-
-      - name: Build Linux x64, Android, and WASM binaries
-        run: |
-          ./scripts/build-jvm.sh linux-x64
-          ./scripts/build-android.sh
-          ./scripts/build-wasm.sh
-
-      - name: Verify JS bridge and 30-case WASM corpus parity
-        run: |
-          node --test wasm/bridge.test.mjs
-          node scripts/verify-wasm-reference.mjs build/test-dictionary/system.dic
-
-      - name: Run Detekt, API check, tests, and packaging verification
-        run: |
-          ./gradlew detekt apiCheck \
+          ./gradlew verifyWasmReference detekt apiCheck \
             :sudachi-kmp:jvmTest \
             :sudachi-kmp:testAndroidHostTest \
             :sudachi-kmp:wasmJsBrowserTest \
@@ -150,50 +81,22 @@ jobs:
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-java@v5
+      - uses: ./.github/actions/setup-toolchain
         with:
-          distribution: temurin
-          java-version: 21
+          rust-targets: aarch64-unknown-linux-gnu
 
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-unknown-linux-gnu
-
-      - name: Fetch pinned test dictionary
-        run: ./scripts/fetch-test-dictionary.sh
-
-      - name: Build Linux arm64 native binary
-        run: ./scripts/build-jvm.sh linux-arm64
-
-      - name: Run JVM parity tests and verify native JAR
-        run: ./gradlew :sudachi-kmp:jvmTest :natives:linux-arm64:verifyNativeJar --no-configuration-cache
+      - name: Fetch dictionary, build Linux arm64, and run JVM parity tests
+        run: ./gradlew fetchTestDictionary buildSudachiJvm :sudachi-kmp:jvmTest :natives:linux-arm64:verifyNativeJar --no-configuration-cache
 
   windows-x64:
     name: Windows x64 (JVM)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-java@v5
+      - uses: ./.github/actions/setup-toolchain
         with:
-          distribution: temurin
-          java-version: 21
+          rust-targets: x86_64-pc-windows-msvc
 
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: x86_64-pc-windows-msvc
-
-      - uses: ilammy/msvc-dev-cmd@v1
-
-      - name: Fetch pinned test dictionary
+      - name: Fetch dictionary, build Windows x64, and run JVM parity tests
         shell: bash
-        run: ./scripts/fetch-test-dictionary.sh
-
-      - name: Build Windows x64 native binary
-        shell: bash
-        run: ./scripts/build-jvm.sh windows-x64
-
-      - name: Run JVM parity tests and verify native JAR
-        shell: bash
-        run: ./gradlew :sudachi-kmp:jvmTest :natives:windows-x64:verifyNativeJar --no-configuration-cache
+        run: ./gradlew fetchTestDictionary buildSudachiJvm :sudachi-kmp:jvmTest :natives:windows-x64:verifyNativeJar --no-configuration-cache

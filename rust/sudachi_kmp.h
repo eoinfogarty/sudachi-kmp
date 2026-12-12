@@ -21,8 +21,6 @@ SudachiEngine *sudachi_engine_new(const uint8_t *dictionary, size_t dictionary_l
 SudachiEngine *sudachi_engine_from_path(const char *path);
 SudachiBuffer sudachi_engine_analyze_mode(
     SudachiEngine *engine, const uint8_t *text, size_t text_len, uint8_t mode);
-SudachiBuffer sudachi_engine_analyze(
-    SudachiEngine *engine, const uint8_t *text, size_t text_len);
 void sudachi_engine_free(SudachiEngine *engine);
 void sudachi_buffer_free(SudachiBuffer buffer);
 

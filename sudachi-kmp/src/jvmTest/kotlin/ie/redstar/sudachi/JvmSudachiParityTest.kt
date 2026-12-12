@@ -83,7 +83,7 @@ class JvmSudachiParityTest {
                         assertEquals(11, tokens.last().start)
                         assertEquals(13, tokens.last().endExclusive)
                         completedBeforeClose.incrementAndGet()
-                    } catch (_: SudachiUnavailableException) {
+                    } catch (_: SudachiException) {
                         // Expected once close() executes concurrently.
                         return@async
                     }
@@ -99,16 +99,16 @@ class JvmSudachiParityTest {
         // Calling close() again must be an idempotent no-op.
         analyzer.close()
 
-        assertFailsWith<SudachiUnavailableException> { analyzer.warmUp() }
-        assertFailsWith<SudachiUnavailableException> { analyzer.analyze("猫") }
+        assertFailsWith<SudachiException> { analyzer.warmUp() }
+        assertFailsWith<SudachiException> { analyzer.analyze("猫") }
     }
 
     @Test
     fun invalidDictionaryInputThrowsUnavailable() {
-        assertFailsWith<SudachiUnavailableException> {
+        assertFailsWith<SudachiException> {
             SudachiAnalyzer.fromPath("/missing/nonexistent-system.dic")
         }
-        assertFailsWith<SudachiUnavailableException> {
+        assertFailsWith<SudachiException> {
             SudachiAnalyzer.fromBytes(byteArrayOf(1, 2, 3, 4))
         }
     }

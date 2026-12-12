@@ -1,6 +1,6 @@
 package ie.redstar.sudachi.internal
 
-import ie.redstar.sudachi.SudachiUnavailableException
+import ie.redstar.sudachi.SudachiException
 
 internal actual object SudachiNativeLoader {
     private val loadError: Throwable? by lazy {
@@ -16,7 +16,7 @@ internal actual object SudachiNativeLoader {
 
     actual fun ensureLoaded() {
         loadError?.let { error ->
-            throw SudachiUnavailableException(
+            throw SudachiException(
                 "Sudachi native library (libsudachi_kmp.so) is not packaged for this Android ABI",
                 error,
             )

@@ -5,7 +5,7 @@ package ie.redstar.sudachi.internal
 import ie.redstar.sudachi.Morpheme
 import ie.redstar.sudachi.SplitMode
 import ie.redstar.sudachi.SudachiAnalyzer
-import ie.redstar.sudachi.SudachiUnavailableException
+import ie.redstar.sudachi.SudachiException
 import ie.redstar.sudachi.internal.cinterop.sudachi_buffer_free
 import ie.redstar.sudachi.internal.cinterop.sudachi_engine_analyze_mode
 import ie.redstar.sudachi.internal.cinterop.sudachi_engine_free
@@ -33,7 +33,7 @@ internal class IosSudachiAnalyzer(
         }
         lock.lock()
         try {
-            val liveEngine = engine ?: throw SudachiUnavailableException("SudachiAnalyzer is closed")
+            val liveEngine = engine ?: throw SudachiException("SudachiAnalyzer is closed")
             if (text.isEmpty()) {
                 return emptyList()
             }
@@ -48,7 +48,7 @@ internal class IosSudachiAnalyzer(
             }
             val payload = try {
                 buffer.useContents {
-                    val pointer = ptr ?: throw SudachiUnavailableException("Sudachi analysis failed")
+                    val pointer = ptr ?: throw SudachiException("Sudachi analysis failed")
                     pointer.reinterpret<ByteVar>().readBytes(len.toInt()).decodeToString()
                 }
             } finally {
@@ -64,7 +64,7 @@ internal class IosSudachiAnalyzer(
         lock.lock()
         try {
             if (engine == null) {
-                throw SudachiUnavailableException("SudachiAnalyzer is closed")
+                throw SudachiException("SudachiAnalyzer is closed")
             }
         } finally {
             lock.unlock()

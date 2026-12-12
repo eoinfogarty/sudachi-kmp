@@ -41,9 +41,13 @@ class JvmNativeLoaderTest {
         val sha = MessageDigest.getInstance("SHA-256").digest(payload)
             .joinToString("") { "%02x".format(it) }
 
+        val hitCount = intArrayOf(0)
         val loader = object : ClassLoader(null) {
             override fun getResourceAsStream(name: String): InputStream? = when (name) {
-                spec.resourcePath -> ByteArrayInputStream(payload)
+                spec.resourcePath -> {
+                    hitCount[0] += 1
+                    ByteArrayInputStream(payload)
+                }
                 "${spec.resourcePath}.sha256" -> ByteArrayInputStream("$sha\n".encodeToByteArray())
                 else -> null
             }
@@ -55,9 +59,12 @@ class JvmNativeLoaderTest {
             assertNotNull(extracted)
             assertTrue(Files.isRegularFile(extracted))
             assertContentEquals(payload, Files.readAllBytes(extracted))
+            assertEquals(1, hitCount[0])
 
+            // Warm lookup must hit the cached file via .sha256 without reading the binary stream again.
             val cachedAgain = SudachiNativeLoader.extractFromClasspathIfPresent(spec, loader, cacheDir)
             assertEquals(extracted, cachedAgain)
+            assertEquals(1, hitCount[0])
 
             val corruptLoader = object : ClassLoader(null) {
                 override fun getResourceAsStream(name: String): InputStream? = when (name) {
@@ -66,7 +73,7 @@ class JvmNativeLoaderTest {
                     else -> null
                 }
             }
-            assertFailsWith<SudachiUnavailableException> {
+            assertFailsWith<SudachiException> {
                 SudachiNativeLoader.extractFromClasspathIfPresent(spec, corruptLoader, cacheDir)
             }
         } finally {

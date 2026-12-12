@@ -1,0 +1,57 @@
+name: Setup Toolchain
+description: Installs JDK 21, Rust targets, and optional Node.js, wasm-bindgen-cli, and Android NDK.
+
+inputs:
+  rust-targets:
+    description: Comma or newline-separated Rust target triples to install.
+    required: false
+    default: ""
+  install-wasm:
+    description: Whether to install Node.js 22 and wasm-bindgen-cli 0.2.128.
+    required: false
+    default: "false"
+  ensure-android-ndk:
+    description: Whether to verify/install an Android NDK under ANDROID_HOME.
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: 21
+
+    - uses: ilammy/msvc-dev-cmd@v1
+      if: runner.os == 'Windows'
+
+    - uses: actions/setup-node@v4
+      if: inputs.install-wasm == 'true'
+      with:
+        node-version: 22
+
+    - uses: dtolnay/rust-toolchain@stable
+      if: inputs.rust-targets != ''
+      with:
+        targets: ${{ inputs.rust-targets }}
+
+    - uses: actions/cache@v4
+      if: inputs.install-wasm == 'true'
+      id: cache-wasm-bindgen
+      with:
+        path: ~/.cargo/bin/wasm-bindgen*
+        key: wasm-bindgen-0.2.128-${{ runner.os }}-${{ runner.arch }}
+
+    - name: Install wasm-bindgen-cli 0.2.128
+      if: inputs.install-wasm == 'true' && steps.cache-wasm-bindgen.outputs.cache-hit != 'true'
+      shell: bash
+      run: cargo install --locked wasm-bindgen-cli --version 0.2.128
+
+    - name: Ensure Android NDK
+      if: inputs.ensure-android-ndk == 'true'
+      shell: bash
+      run: |
+        if [ -z "$(ls -A "$ANDROID_HOME/ndk" 2>/dev/null || true)" ]; then
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865" >/dev/null
+        fi
