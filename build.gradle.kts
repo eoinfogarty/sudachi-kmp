@@ -38,6 +38,21 @@ val nativeBinaries = mapOf(
     "windows-x64" to "sudachi_kmp.dll",
 )
 
+val fetchTestDictionary = tasks.register<FetchTestDictionaryTask>("fetchTestDictionary") {
+    group = "sudachi"
+    description = "Downloads and verifies the pinned SudachiDict core dictionary for tests."
+    manifestFile.set(layout.projectDirectory.file("test-fixtures/dictionary-manifest.json"))
+    outputFile.set(layout.buildDirectory.file("test-dictionary/system.dic"))
+}
+
+val buildSudachiJvm = tasks.register<BuildSudachiJvmTask>("buildSudachiJvm") {
+    group = "sudachi"
+    description = "Builds the Rust JNI library for the host or -Psudachi.jvmTarget=<platform>."
+    rustDir.set(layout.projectDirectory.dir("rust"))
+    targetPlatform.set(providers.gradleProperty("sudachi.jvmTarget"))
+    outputDir.set(layout.buildDirectory.dir("native/jvm"))
+}
+
 subprojects {
     val libName = nativeBinaries[project.name] ?: return@subprojects
     val platform = project.name
@@ -52,6 +67,7 @@ subprojects {
     }
 
     tasks.named<ProcessResources>("processResources") {
+        mustRunAfter(buildSudachiJvm)
         val dirFile = nativeDir.get().asFile
         val mustExist = requireNatives
         doFirst {
@@ -97,21 +113,6 @@ subprojects {
             description.set("Native JNI binary for sudachi-kmp on $platform")
         }
     }
-}
-
-val fetchTestDictionary = tasks.register<FetchTestDictionaryTask>("fetchTestDictionary") {
-    group = "sudachi"
-    description = "Downloads and verifies the pinned SudachiDict core dictionary for tests."
-    manifestFile.set(layout.projectDirectory.file("test-fixtures/dictionary-manifest.json"))
-    outputFile.set(layout.buildDirectory.file("test-dictionary/system.dic"))
-}
-
-tasks.register<BuildSudachiJvmTask>("buildSudachiJvm") {
-    group = "sudachi"
-    description = "Builds the Rust JNI library for the host or -Psudachi.jvmTarget=<platform>."
-    rustDir.set(layout.projectDirectory.dir("rust"))
-    targetPlatform.set(providers.gradleProperty("sudachi.jvmTarget"))
-    outputDir.set(layout.buildDirectory.dir("native/jvm"))
 }
 
 tasks.register<BuildSudachiAndroidTask>("buildSudachiAndroid") {
