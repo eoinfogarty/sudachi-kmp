@@ -10,7 +10,14 @@ OUTPUT_PATH="${1:-$ROOT_DIR/build/test-dictionary/system.dic}"
 OUTPUT_PATH="${OUTPUT_PATH//\\//}"
 
 command -v curl >/dev/null || { echo "curl is required" >&2; exit 2; }
-command -v unzip >/dev/null || { echo "unzip is required" >&2; exit 2; }
+
+to_native_path() {
+    if command -v cygpath >/dev/null 2>&1; then
+        cygpath -m "$1"
+    else
+        echo "$1"
+    fi
+}
 
 is_python_working() {
     "$1" -c "import sys" >/dev/null 2>&1
@@ -21,6 +28,11 @@ if command -v python3 >/dev/null 2>&1 && is_python_working python3; then
     PYTHON="python3"
 elif command -v python >/dev/null 2>&1 && is_python_working python; then
     PYTHON="python"
+fi
+
+if ! command -v unzip >/dev/null 2>&1 && [[ -z "$PYTHON" ]]; then
+    echo "unzip or python is required" >&2
+    exit 2
 fi
 
 get_manifest_val() {
@@ -39,7 +51,7 @@ verify_file() {
     fi
 
     if [[ -n "$PYTHON" ]]; then
-        "$PYTHON" - "$file_path" "$expected_hash" "$expected_size" <<'PY'
+        "$PYTHON" - "$(to_native_path "$file_path")" "$expected_hash" "$expected_size" <<'PY'
 import hashlib
 import os
 import sys
@@ -89,7 +101,7 @@ PY
 }
 
 if [[ -n "$PYTHON" ]]; then
-    read -r URL SHA256 COMPRESSED_BYTES RAW_SHA256 RAW_BYTES < <("$PYTHON" - "$MANIFEST" <<'PY'
+    read -r URL SHA256 COMPRESSED_BYTES RAW_SHA256 RAW_BYTES < <("$PYTHON" - "$(to_native_path "$MANIFEST")" <<'PY'
 import json
 import sys
 
@@ -131,7 +143,20 @@ if ! verify_file "$WHEEL_PATH" "$SHA256" "$COMPRESSED_BYTES"; then
     exit 1
 fi
 
-unzip -p "$WHEEL_PATH" 'sudachidict_core/resources/system.dic' > "$DICT_PATH"
+if command -v unzip >/dev/null 2>&1; then
+    unzip -p "$WHEEL_PATH" 'sudachidict_core/resources/system.dic' > "$DICT_PATH"
+else
+    "$PYTHON" - "$(to_native_path "$WHEEL_PATH")" "$(to_native_path "$DICT_PATH")" <<'PY'
+import shutil
+import sys
+import zipfile
+
+wheel_path, dict_path = sys.argv[1:]
+with zipfile.ZipFile(wheel_path) as archive:
+    with archive.open("sudachidict_core/resources/system.dic") as src, open(dict_path, "wb") as dst:
+        shutil.copyfileobj(src, dst)
+PY
+fi
 test -s "$DICT_PATH" || { echo "wheel did not contain system.dic" >&2; exit 1; }
 if ! verify_file "$DICT_PATH" "$RAW_SHA256" "$RAW_BYTES"; then
     echo "Extracted raw dictionary failed verification" >&2
