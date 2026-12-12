@@ -6,7 +6,7 @@ import ie.redstar.sudachi.SudachiException
 internal actual fun createNativeAnalyzerFromPath(dictionaryPath: String): SudachiAnalyzer {
     SudachiNativeLoader.ensureLoaded()
     val handle = try {
-        SudachiJni.createFromPath(dictionaryPath)
+        SudachiJni.nativeCreateFromPath(dictionaryPath)
     } catch (error: UnsatisfiedLinkError) {
         throw SudachiException("Sudachi JNI createFromPath entry point is unavailable", error)
     }
@@ -19,7 +19,7 @@ internal actual fun createNativeAnalyzerFromPath(dictionaryPath: String): Sudach
 internal actual fun createNativeAnalyzerFromBytes(dictionary: ByteArray): SudachiAnalyzer {
     SudachiNativeLoader.ensureLoaded()
     val handle = try {
-        SudachiJni.create(dictionary)
+        SudachiJni.nativeCreate(dictionary)
     } catch (error: UnsatisfiedLinkError) {
         throw SudachiException("Sudachi JNI create entry point is unavailable", error)
     }

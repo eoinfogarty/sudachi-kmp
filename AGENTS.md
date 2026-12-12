@@ -8,11 +8,12 @@
 - `buildSrc/` — Gradle Kotlin build tasks for Rust/Android/iOS/WASM compilation and test dictionary fetching.
 - `sudachi-kmp/` — Core KMP library (`ie.redstar.sudachi`), including `src/wasmJsMain/resources/ie/redstar/sudachi/worker.mjs`.
 - `natives/` — Split JVM native JAR modules (`macos-arm64`, `macos-x64`, `linux-x64`, `linux-arm64`, `windows-x64`, `all`).
-- `test-fixtures/` — Pinned `SudachiDict core` manifest and 30-case mode-B reference corpus for tests (never shipped in published artifacts).
-- `scripts/verify-wasm-reference.mjs` — Node 30-case WASM parity check invoked via `./gradlew verifyWasmReference`.
+- `gradle/dictionary-manifest.json` — Pinned `SudachiDict core` manifest. The 30-case mode-B reference corpus lives in `sudachi-kmp/src/commonTest/resources/` for tests (never shipped in published artifacts).
+- `example/` — JVM and browser demo. The production Web build in CI uses the staged Maven package.
 
 ## Validation
 
 - Fetch dictionary & build host natives/WASM: `./gradlew fetchTestDictionary buildSudachiJvm buildSudachiAndroid buildSudachiIos buildSudachiWasm`
-- Quality, parity tests & packaging: `./gradlew verifyWasmReference detekt apiCheck check verifyPackaging`
+- Run the relevant `:sudachi-kmp:` test tasks from README.md. Real-engine coverage lives in `jvmTest`, `androidDeviceTest`, `iosTest` and `wasmJsTest`, with shared assertions in `commonTest`.
+- Quality and packaging checks: `./gradlew detekt apiCheck verifyPackaging` after building the intended targets.
 - Public API must never expose `kotlinx.serialization` types or global JS state (`apiCheck` enforces the public Kotlin ABI).

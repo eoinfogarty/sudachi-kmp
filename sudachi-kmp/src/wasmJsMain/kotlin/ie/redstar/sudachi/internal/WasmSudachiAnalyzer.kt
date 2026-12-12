@@ -1,5 +1,3 @@
-@file:OptIn(kotlin.js.ExperimentalWasmJsInterop::class)
-
 package ie.redstar.sudachi.internal
 
 import ie.redstar.sudachi.Morpheme
@@ -8,7 +6,6 @@ import ie.redstar.sudachi.SudachiAnalyzer
 import ie.redstar.sudachi.SudachiException
 import ie.redstar.sudachi.SudachiWebConfig
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.js.JsAny
 import kotlinx.coroutines.CompletableDeferred
 
 internal interface SudachiWorkerHandle {
@@ -42,6 +39,7 @@ internal class WasmSudachiAnalyzer(
     private val config: SudachiWebConfig,
     private val workerFactory: () -> SudachiWorkerHandle = { BrowserSudachiWorkerHandle() },
     private val timerScheduler: TimerScheduler = JsTimerScheduler,
+    private val baseUrlProvider: () -> String? = ::browserBaseUrl,
 ) : SudachiAnalyzer {
     private data class PendingRequest(
         val deferred: CompletableDeferred<String?>,
@@ -76,10 +74,7 @@ internal class WasmSudachiAnalyzer(
         }
         val payload = runOperation {
             ensureInitialized()
-            val response = sendRequest { id, handle ->
-                handle.postAnalyze(id, text, mode.name)
-            }
-            response ?: throw SudachiException("Sudachi Web Worker returned empty analysis payload")
+            awaitAnalyze(text, mode)
         }
         return decodeMorphemes(payload)
     }
@@ -116,37 +111,62 @@ internal class WasmSudachiAnalyzer(
         }
     }
 
-    @Suppress("TooGenericExceptionCaught")
     private suspend fun ensureInitialized() {
-        val current = initDeferred
-        if (current != null) {
-            current.await()
-            return
-        }
+        val current = initDeferred ?: startInit()
+        current.await()
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private fun startInit(): CompletableDeferred<Unit> {
         val opGeneration = generation
-        val created = CompletableDeferred<Unit>()
-        initDeferred = created
+        val initSignal = CompletableDeferred<Unit>()
+        initDeferred = initSignal
+        val resolvedUrl = resolveDictionaryUrl(dictionaryUrl, baseUrlProvider())
         try {
-            sendRequest { id, handle ->
+            val (_, requestDeferred) = dispatchRequest { id, handle ->
                 handle.postInit(
                     id = id,
-                    dictionaryUrl = dictionaryUrl,
+                    dictionaryUrl = resolvedUrl,
                     expectedDictionaryBytes = config.expectedDictionaryBytes,
                     opfsCacheName = config.opfsCacheName,
                 )
             }
-            created.complete(Unit)
+            requestDeferred.invokeOnCompletion { cause ->
+                if (cause == null) {
+                    initSignal.complete(Unit)
+                } else {
+                    if (opGeneration == generation && initDeferred === initSignal) {
+                        initDeferred = null
+                    }
+                    initSignal.completeExceptionally(cause)
+                }
+            }
         } catch (error: Throwable) {
-            if (opGeneration == generation) {
+            if (opGeneration == generation && initDeferred === initSignal) {
                 initDeferred = null
             }
-            created.completeExceptionally(error)
-            throw error
+            initSignal.completeExceptionally(error)
         }
+        return initSignal
+    }
+
+    private suspend fun awaitAnalyze(text: String, mode: SplitMode): String {
+        val (id, requestDeferred) = dispatchRequest { reqId, handle ->
+            handle.postAnalyze(reqId, text, mode.name)
+        }
+        val response = try {
+            requestDeferred.await()
+        } catch (cancel: CancellationException) {
+            pending.remove(id)?.cancelTimeout?.invoke()
+            throw cancel
+        }
+        return response ?: throw SudachiException("Sudachi Web Worker returned empty analysis payload")
     }
 
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun sendRequest(dispatch: (Int, SudachiWorkerHandle) -> Unit): String? {
+    private fun dispatchRequest(
+        dispatch: (Int, SudachiWorkerHandle) -> Unit,
+    ): Pair<Int, CompletableDeferred<String?>> {
         ensureNotClosed()
         val activeWorker = ensureWorker()
         val id = nextMessageId++
@@ -169,7 +189,7 @@ internal class WasmSudachiAnalyzer(
             pending.remove(id)?.cancelTimeout?.invoke()
             throw error
         }
-        return deferred.await()
+        return id to deferred
     }
 
     private fun ensureWorker(): SudachiWorkerHandle {
@@ -184,6 +204,7 @@ internal class WasmSudachiAnalyzer(
                 } else {
                     entry.deferred.complete(json)
                 }
+                scheduleIdleTermination()
             },
             onError = { message ->
                 resetWorker(SudachiException(message))
@@ -199,7 +220,7 @@ internal class WasmSudachiAnalyzer(
         if (closed || worker == null) {
             return
         }
-        if (inFlightCount != 0 || config.idleTimeoutMs <= 0L) {
+        if (inFlightCount != 0 || pending.isNotEmpty() || config.idleTimeoutMs <= 0L) {
             return
         }
         cancelIdleTimer = timerScheduler.schedule(config.idleTimeoutMs) {
@@ -233,127 +254,3 @@ internal class WasmSudachiAnalyzer(
         }
     }
 }
-
-private class BrowserSudachiWorkerHandle : SudachiWorkerHandle {
-    private val jsWorker: JsAny = createBrowserWorker()
-
-    override fun setCallbacks(
-        onMessage: (id: Int, json: String?, error: String?) -> Unit,
-        onError: (String) -> Unit,
-    ) {
-        installWorkerCallbacks(jsWorker, onMessage, onError)
-    }
-
-    override fun postInit(
-        id: Int,
-        dictionaryUrl: String,
-        expectedDictionaryBytes: Long?,
-        opfsCacheName: String?,
-    ) {
-        postWorkerInit(
-            worker = jsWorker,
-            id = id,
-            dictionaryUrl = dictionaryUrl,
-            expectedDictionaryBytes = expectedDictionaryBytes?.toDouble() ?: -1.0,
-            opfsCacheName = opfsCacheName,
-        )
-    }
-
-    override fun postAnalyze(id: Int, text: String, mode: String) {
-        postWorkerAnalyze(jsWorker, id, text, mode)
-    }
-
-    override fun terminate() {
-        terminateJsWorker(jsWorker)
-    }
-}
-
-private object JsTimerScheduler : TimerScheduler {
-    override fun schedule(delayMs: Long, action: () -> Unit): () -> Unit {
-        val timerId = jsSetTimeout(action, delayMs.toDouble())
-        return { jsClearTimeout(timerId) }
-    }
-}
-
-@JsFun(
-    """
-    () => new Worker(new URL("./ie/redstar/sudachi/worker.mjs", import.meta.url), { type: "module" })
-    """,
-)
-private external fun createBrowserWorker(): JsAny
-
-@JsFun(
-    """
-    (worker, onMessage, onError) => {
-      worker.onmessage = (event) => {
-        const data = event?.data ?? {};
-        const id = typeof data.id === "number" ? data.id : -1;
-        const json = data.json !== undefined && data.json !== null ? String(data.json) : null;
-        const err = data.error ? String(data.error) : null;
-        onMessage(id, json, err);
-      };
-      worker.onerror = (event) => {
-        const msg = event?.message || event?.error?.message || "Sudachi worker error";
-        onError(String(msg));
-      };
-      worker.onmessageerror = () => {
-        onError("Sudachi worker message deserialization error");
-      };
-    }
-    """,
-)
-private external fun installWorkerCallbacks(
-    worker: JsAny,
-    onMessage: (Int, String?, String?) -> Unit,
-    onError: (String) -> Unit,
-)
-
-@JsFun(
-    """
-    (worker, id, dictionaryUrl, expectedDictionaryBytes, opfsCacheName) => {
-      worker.postMessage({
-        id,
-        type: "init",
-        dictionaryUrl,
-        expectedDictionaryBytes: expectedDictionaryBytes > 0 ? expectedDictionaryBytes : null,
-        opfsCacheName,
-      });
-    }
-    """,
-)
-private external fun postWorkerInit(
-    worker: JsAny,
-    id: Int,
-    dictionaryUrl: String,
-    expectedDictionaryBytes: Double,
-    opfsCacheName: String?,
-)
-
-@JsFun(
-    """
-    (worker, id, text, mode) => {
-      worker.postMessage({ id, type: "analyze", text, mode });
-    }
-    """,
-)
-private external fun postWorkerAnalyze(worker: JsAny, id: Int, text: String, mode: String)
-
-@JsFun(
-    """
-    (worker) => {
-      try {
-        worker.onmessage = null;
-        worker.onerror = null;
-        worker.onmessageerror = null;
-        worker.terminate();
-      } catch (_) {}
-    }
-    """,
-)
-private external fun terminateJsWorker(worker: JsAny)
-
-@JsFun("(fn, ms) => setTimeout(fn, ms)")
-private external fun jsSetTimeout(fn: () -> Unit, ms: Double): Int
-
-@JsFun("(id) => clearTimeout(id)")
-private external fun jsClearTimeout(id: Int)

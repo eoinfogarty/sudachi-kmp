@@ -30,9 +30,7 @@ jobs:
 
       - name: Build macOS arm64, macOS x64, and iOS binaries
         run: |
-          ./gradlew buildSudachiJvm -Psudachi.jvmTarget=macos-arm64 --no-configuration-cache
-          ./gradlew buildSudachiJvm -Psudachi.jvmTarget=macos-x64 --no-configuration-cache
-          ./gradlew buildSudachiIos --no-configuration-cache
+          ./gradlew :natives:macos-arm64:buildNative :natives:macos-x64:buildNative buildSudachiIos --no-configuration-cache
 
       - uses: actions/upload-artifact@v4
         with:
@@ -64,7 +62,7 @@ jobs:
           ensure-android-ndk: "true"
 
       - name: Build Linux x64, Android (3 ABIs), and WASM and verify parity
-        run: ./gradlew fetchTestDictionary buildSudachiJvm buildSudachiAndroid buildSudachiWasm verifyWasmReference --no-configuration-cache
+        run: ./gradlew fetchTestDictionary buildSudachiJvm buildSudachiAndroid buildSudachiWasm :sudachi-kmp:wasmJsBrowserTest --no-configuration-cache
 
       - uses: actions/upload-artifact@v4
         with:
@@ -171,8 +169,6 @@ jobs:
 
       - name: Verify all prebuilt artifacts, tests, and quality gates
         run: |
-          ./gradlew fetchTestDictionary --no-configuration-cache
-          node scripts/verify-wasm-reference.mjs build/test-dictionary/system.dic
           ./gradlew \
             -PVERSION_NAME="${{ steps.version.outputs.value }}" \
             -Psudachi.usePrebuilt=true \
@@ -182,7 +178,15 @@ jobs:
             :sudachi-kmp:iosSimulatorArm64Test \
             :sudachi-kmp:testAndroidHostTest \
             verifyPackaging \
+            :sudachi-kmp:wasmJsBrowserTest \
+            :sudachi-kmp:publishKotlinMultiplatformPublicationToSmokeRepoRepository \
+            :sudachi-kmp:publishWasmJsPublicationToSmokeRepoRepository \
             --no-configuration-cache
+
+      - name: Bundle the production example from the staged Maven package
+        run: |
+          ./gradlew -PVERSION_NAME="${{ steps.version.outputs.value }}" -Psudachi.usePrebuilt=true \
+            -Psudachi.testPublished :example:wasmJsBrowserDistribution --no-configuration-cache
 
       - name: Publish all artifacts to Maven Central
         env:
@@ -199,7 +203,9 @@ jobs:
             publishToMavenCentral \
             --no-configuration-cache
 
-      - name: Generate checksum manifest and create GitHub Release
+      # publishToMavenCentral defaults to manual Central Portal release; keep the GitHub Release in draft
+      # until signed Central Portal artifacts and coordinate resolution are confirmed.
+      - name: Generate checksum manifest and create draft GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
@@ -211,5 +217,6 @@ jobs:
           ) > build/release/checksums-sha256.txt
           gh release create "${{ github.ref_name }}" \
             build/release/checksums-sha256.txt \
+            --draft \
             --title "sudachi-kmp ${{ steps.version.outputs.value }}" \
             --generate-notes

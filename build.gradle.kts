@@ -2,7 +2,7 @@ import com.vanniktech.maven.publish.JavaLibrary
 import com.vanniktech.maven.publish.JavadocJar
 import com.vanniktech.maven.publish.MavenPublishBaseExtension
 import com.vanniktech.maven.publish.SourcesJar
-import org.gradle.api.tasks.Exec
+import java.util.zip.GZIPOutputStream
 import java.util.zip.ZipFile
 
 plugins {
@@ -23,9 +23,19 @@ apiValidation {
         "linux-arm64",
         "windows-x64",
         "all",
+        "example",
     )
 }
 
+// Kotlin's generated Yarn workspace changes when the example uses the staged KLIB.
+tasks.matching { it.name == "wasmRootPackageJson" }.configureEach {
+    inputs.property("exampleVersion", providers.gradleProperty("sudachi.testPublished")
+        .flatMap { providers.gradleProperty("VERSION_NAME") }.orElse("local"))
+}
+
+val usePrebuilt = providers.gradleProperty("sudachi.usePrebuilt")
+    .map { it.toBoolean() }
+    .getOrElse(false)
 val requireNatives = providers.gradleProperty("sudachi.requireNatives")
     .map { it.toBoolean() }
     .getOrElse(false)
@@ -38,19 +48,29 @@ val nativeBinaries = mapOf(
     "windows-x64" to "sudachi_kmp.dll",
 )
 
+val rustCargoToml = layout.projectDirectory.file("rust/Cargo.toml")
+val rustCargoLock = layout.projectDirectory.file("rust/Cargo.lock")
+val rustSourceDir = layout.projectDirectory.dir("rust/src")
+val rustTargetDir = layout.projectDirectory.dir("rust/target")
+
 val fetchTestDictionary = tasks.register<FetchTestDictionaryTask>("fetchTestDictionary") {
     group = "sudachi"
     description = "Downloads and verifies the pinned SudachiDict core dictionary for tests."
-    manifestFile.set(layout.projectDirectory.file("test-fixtures/dictionary-manifest.json"))
+    manifestFile.set(layout.projectDirectory.file("gradle/dictionary-manifest.json"))
     outputFile.set(layout.buildDirectory.file("test-dictionary/system.dic"))
 }
 
-val buildSudachiJvm = tasks.register<BuildSudachiJvmTask>("buildSudachiJvm") {
-    group = "sudachi"
-    description = "Builds the Rust JNI library for the host or -Psudachi.jvmTarget=<platform>."
-    rustDir.set(layout.projectDirectory.dir("rust"))
-    targetPlatform.set(providers.gradleProperty("sudachi.jvmTarget"))
-    outputDir.set(layout.buildDirectory.dir("native/jvm"))
+// Shared by the browser example and tests. Never added to library main resources.
+tasks.register("compressTestDictionary") {
+    val dictionary = fetchTestDictionary.flatMap { it.outputFile }
+    val resources = layout.buildDirectory.dir("test-resources")
+    inputs.file(dictionary).withPathSensitivity(PathSensitivity.NONE)
+    outputs.dir(resources)
+    doLast {
+        GZIPOutputStream(resources.get().file("system.dic.gz").asFile.outputStream().buffered()).use { output ->
+            dictionary.get().asFile.inputStream().use { it.copyTo(output) }
+        }
+    }
 }
 
 subprojects {
@@ -66,20 +86,40 @@ subprojects {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    val buildNative = tasks.register<BuildSudachiJvmTask>("buildNative") {
+        group = "sudachi"
+        description = "Builds the Rust JNI library for $platform."
+        cargoToml.set(rustCargoToml)
+        cargoLock.set(rustCargoLock)
+        rustSrcDir.set(rustSourceDir)
+        cargoTargetDir.set(rustTargetDir)
+        targetPlatform.set(platform)
+        outputDir.set(nativeDir)
+    }
+
     tasks.named<ProcessResources>("processResources") {
-        mustRunAfter(buildSudachiJvm)
-        val dirFile = nativeDir.get().asFile
-        val mustExist = requireNatives
-        doFirst {
-            if (mustExist && !dirFile.resolve(libName).isFile) {
-                throw GradleException(
-                    "Missing native library for $platform at ${dirFile.resolve(libName).absolutePath}",
-                )
+        if (usePrebuilt) {
+            val dirFile = nativeDir.get().asFile
+            val mustExist = requireNatives
+            doFirst {
+                if (mustExist) {
+                    listOf(libName, "$libName.sha256").forEach { fileName ->
+                        val target = dirFile.resolve(fileName)
+                        if (!target.isFile) {
+                            throw GradleException("Missing native library file for $platform at ${target.absolutePath}")
+                        }
+                    }
+                }
             }
-        }
-        from(nativeDir) {
-            include(libName, "$libName.sha256")
-            into("ie/redstar/sudachi/native/$platform")
+            from(nativeDir) {
+                include(libName, "$libName.sha256")
+                into("ie/redstar/sudachi/native/$platform")
+            }
+        } else {
+            from(buildNative.flatMap { it.outputDir }) {
+                include(libName, "$libName.sha256")
+                into("ie/redstar/sudachi/native/$platform")
+            }
         }
     }
 
@@ -115,41 +155,76 @@ subprojects {
     }
 }
 
+val requestedJvmPlatform = providers.gradleProperty("sudachi.jvmTarget")
+    .orElse(provider { SudachiRustSupport.detectHostJvmPlatform() })
+
+tasks.register("buildSudachiJvm") {
+    group = "sudachi"
+    description = "Builds the Rust JNI library for the host or -Psudachi.jvmTarget=<platform>."
+    dependsOn(requestedJvmPlatform.map { platform -> ":natives:$platform:buildNative" })
+}
+
 tasks.register<BuildSudachiAndroidTask>("buildSudachiAndroid") {
     group = "sudachi"
     description = "Builds Android JNI shared libraries for arm64-v8a, x86_64, and armeabi-v7a."
-    rustDir.set(layout.projectDirectory.dir("rust"))
+    cargoToml.set(rustCargoToml)
+    cargoLock.set(rustCargoLock)
+    rustSrcDir.set(rustSourceDir)
+    cargoTargetDir.set(rustTargetDir)
     patchFile.set(layout.projectDirectory.file("rust/patches/sudachi-v0.7.0-wasm-android.patch"))
     workDir.set(layout.buildDirectory.dir("android-work"))
     outputDir.set(layout.buildDirectory.dir("native/android"))
 }
 
-tasks.register<BuildSudachiIosTask>("buildSudachiIos") {
+val buildSudachiIosArm64 = tasks.register<BuildSudachiIosTask>("buildSudachiIosArm64") {
+    group = "sudachi"
+    description = "Builds the iOS arm64 static archive."
+    cargoToml.set(rustCargoToml)
+    cargoLock.set(rustCargoLock)
+    rustSrcDir.set(rustSourceDir)
+    cargoTargetDir.set(rustTargetDir)
+    requestedTarget.set("ios-arm64")
+    outputDir.set(layout.buildDirectory.dir("native/ios/ios-arm64"))
+}
+
+val buildSudachiIosSimulatorArm64 = tasks.register<BuildSudachiIosTask>("buildSudachiIosSimulatorArm64") {
+    group = "sudachi"
+    description = "Builds the iOS simulator arm64 static archive."
+    cargoToml.set(rustCargoToml)
+    cargoLock.set(rustCargoLock)
+    rustSrcDir.set(rustSourceDir)
+    cargoTargetDir.set(rustTargetDir)
+    requestedTarget.set("ios-simulator-arm64")
+    outputDir.set(layout.buildDirectory.dir("native/ios/ios-simulator-arm64"))
+}
+
+val requestedIosTarget = providers.gradleProperty("sudachi.iosTarget").orElse("all")
+
+tasks.register("buildSudachiIos") {
     group = "sudachi"
     description = "Builds iOS static archives for ios-arm64 and ios-simulator-arm64."
-    rustDir.set(layout.projectDirectory.dir("rust"))
-    requestedTarget.set(providers.gradleProperty("sudachi.iosTarget").orElse("all"))
-    outputDir.set(layout.buildDirectory.dir("native/ios"))
+    dependsOn(
+        requestedIosTarget.map { target ->
+            when (target) {
+                "ios-arm64" -> listOf(buildSudachiIosArm64)
+                "ios-simulator-arm64" -> listOf(buildSudachiIosSimulatorArm64)
+                "all" -> listOf(buildSudachiIosArm64, buildSudachiIosSimulatorArm64)
+                else -> throw GradleException("Unsupported iOS target: $target")
+            }
+        },
+    )
 }
 
 val buildSudachiWasm = tasks.register<BuildSudachiWasmTask>("buildSudachiWasm") {
     group = "sudachi"
     description = "Builds the Rust/WASM module with wasm-bindgen."
-    rustDir.set(layout.projectDirectory.dir("rust"))
+    cargoToml.set(rustCargoToml)
+    cargoLock.set(rustCargoLock)
+    rustSrcDir.set(rustSourceDir)
+    cargoTargetDir.set(rustTargetDir)
     patchFile.set(layout.projectDirectory.file("rust/patches/sudachi-v0.7.0-wasm-android.patch"))
     workDir.set(layout.buildDirectory.dir("wasm-work"))
     outputDir.set(layout.buildDirectory.dir("sudachi-wasm"))
-}
-
-tasks.register<Exec>("verifyWasmReference") {
-    group = "verification"
-    description = "Verifies 30-case mode-B corpus parity against the built WASM module in Node."
-    dependsOn(fetchTestDictionary, buildSudachiWasm)
-    commandLine(
-        "node",
-        file("scripts/verify-wasm-reference.mjs").absolutePath,
-        layout.buildDirectory.file("test-dictionary/system.dic").get().asFile.absolutePath,
-    )
 }
 
 tasks.register("verifyPackaging") {

@@ -179,11 +179,10 @@ self.onmessage = async (event) => {
       );
       self.postMessage({ id, ok: true });
     } else if (type === "analyze") {
-      const tokenizer = await ensureTokenizer(
-        data.dictionaryUrl,
-        data.expectedDictionaryBytes ?? null,
-        data.opfsCacheName ?? null,
-      );
+      if (!tokenizerPromise) {
+        throw new Error("Sudachi worker must be initialized before analyze");
+      }
+      const tokenizer = await tokenizerPromise;
       const json = tokenizer.analyzeJson(data.text, data.mode ?? "B");
       self.postMessage({ id, json });
     } else {

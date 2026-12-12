@@ -9,6 +9,28 @@ Kotlin Multiplatform Japanese morphological analyzer powered by [sudachi.rs](htt
 
 Dictionaries remain external to the library so host applications control dictionary flavor (`small` / `core` / `full`), delivery, caching, and updates independently.
 
+## Try it locally
+
+The [KMP example](example/) compares the three split modes on the JVM and in a browser.
+Use JDK 21, Rust with Cargo and rustup, and an Android SDK installation for Gradle.
+The first run builds the host engine and downloads the pinned core dictionary
+(about 73 MiB compressed, 193 MiB extracted). Gradle verifies its checksums.
+
+```sh
+./gradlew :example:jvmRun --args="国家公務員"
+```
+
+```text
+A  国家  |  公務  |  員
+B  国家  |  公務員
+C  国家公務員
+```
+
+For the interactive example, install `wasm-bindgen-cli` 0.2.128 and run
+`./gradlew :example:wasmJsBrowserDevelopmentRun`. Enter a Japanese sentence and
+select **Analyze**. The browser loads the dictionary from the local example server.
+Only the example and test builds include dictionary data.
+
 ## Installation
 
 ### Core KMP Dependency
@@ -43,6 +65,8 @@ Android, iOS, and Web (`wasmJs`) artifacts are self-contained and require no add
 ```kotlin
 import ie.redstar.sudachi.SplitMode
 import ie.redstar.sudachi.SudachiAnalyzer
+import ie.redstar.sudachi.fromBytes
+import ie.redstar.sudachi.fromPath
 
 // Load from a filesystem path (memory-mapped via mmap on native/JVM):
 SudachiAnalyzer.fromPath("/path/to/system.dic").use { analyzer ->
@@ -62,8 +86,10 @@ val analyzer = SudachiAnalyzer.fromBytes(dictionaryBytes)
 import ie.redstar.sudachi.SplitMode
 import ie.redstar.sudachi.SudachiAnalyzer
 import ie.redstar.sudachi.SudachiWebConfig
+import ie.redstar.sudachi.fromUrl
 
-// Lazy initialization: allocates 0 MiB until warmUp() or the first analyze() call.
+// Lazy initialization: defers Web Worker startup and dictionary fetch/loading
+// until warmUp() or the first analyze() call.
 val analyzer = SudachiAnalyzer.fromUrl(
     dictionaryUrl = "./system.dic.gz",
     config = SudachiWebConfig(
@@ -78,6 +104,25 @@ val morphemes = analyzer.analyze("寿司を食べました。", SplitMode.B)
 analyzer.close()
 ```
 
+## Dictionary Acquisition
+
+Download a prebuilt dictionary from [SudachiDict](https://github.com/WorksApplications/SudachiDict) (`small`, `core`, or `full`). For example, to extract `system.dic` from the tested `SudachiDict core` `20261015` wheel and optionally gzip it for Web hosting:
+
+```bash
+curl -fsSLO https://github.com/WorksApplications/SudachiDict/releases/download/v20261015/sudachidict_core-20261015-py3-none-any.whl
+unzip -p sudachidict_core-20261015-py3-none-any.whl sudachidict_core/resources/system.dic > system.dic
+
+# Optional: compress for Web (`fromUrl("./system.dic.gz")`, decompressed via DecompressionStream)
+gzip -k -9 system.dic
+```
+
+Serve `.dic.gz` as raw bytes (`Content-Type: application/octet-stream` without `Content-Encoding: gzip`) so the worker's `DecompressionStream("gzip")` can stream-decompress it into OPFS/WASM memory.
+
+## Tested Engine & Dictionary Versions
+
+- **Engine**: `sudachi.rs` `0.7.0` (`5de0410b6edfd428fc510cc9763440772e9619d5`, with the auditable WASM and Android no-DSO patch in `rust/patches/sudachi-v0.7.0-wasm-android.patch`)
+- **Dictionary**: `SudachiDict core` `20261015` (revision `830bf9e1313f6f75235ba87ee041e144dbcad8c1`, `202,236,003` raw bytes, SHA-256 `e815659f6ad6f6118725103d47d317d660276ff3a15f668f8fc123ec3c4e6646`)
+
 ## API Highlights
 
 - **`Morpheme`**: `surface`, `dictionaryForm`, `reading`, `normalizedForm`, `partOfSpeech`, UTF-16 `start` / `endExclusive` offsets, and `isOov`.
@@ -90,19 +135,42 @@ analyzer.close()
   - iOS guards native calls and disposal with `NSLock`.
   - Web isolates each `SudachiAnalyzer` to its own Worker instance managed directly from Kotlin (`wasmJsMain`).
 
-## Building & Testing Locally
+## Building and testing
 
-Prerequisites: JDK 17+, Rust (`cargo`, `rustup`), `wasm-bindgen-cli` (`0.2.128`), Node.js 20+, Android NDK (for Android `.so` builds), and Xcode (on macOS for iOS builds).
+Run only the targets you need. Gradle builds the matching Rust binaries and
+prepares the dictionary automatically. Install Android SDK 36 and set `ANDROID_HOME`
+or `sdk.dir` in `local.properties`. Use the Android NDK for device builds, Xcode
+for iOS, and Chrome plus `wasm-bindgen-cli` 0.2.128 for browser tests.
 
-```bash
-# 1. Fetch pinned SudachiDict core for local parity tests (never packaged in artifacts)
-./gradlew fetchTestDictionary
+| Check | Command |
+| --- | --- |
+| JVM JNI, dictionary paths and bytes | `./gradlew :sudachi-kmp:jvmTest` |
+| Android host contracts | `./gradlew :sudachi-kmp:testAndroidHostTest` |
+| Android JNI on a connected device or emulator | `./gradlew :sudachi-kmp:connectedAndroidDeviceTest` |
+| iOS Simulator on Apple silicon | `./gradlew :sudachi-kmp:iosSimulatorArm64Test` |
+| Browser worker, gzip, WASM and lifecycle | `./gradlew :sudachi-kmp:wasmJsBrowserTest` |
+| Static analysis and public API | `./gradlew detekt apiCheck` |
 
-# 2. Build native / WASM binaries for your host
-./gradlew buildSudachiJvm buildSudachiAndroid buildSudachiIos buildSudachiWasm
+JVM, Android device, iOS Simulator and browser tests share the same
+[30-case corpus](sudachi-kmp/src/commonTest/resources/sudachi-corpus-reference.json).
+They check token fields, UTF-16 offsets, split modes and closed analyzers.
+The device test unpacks the dictionary from its test APK into temporary storage.
+No manual file transfer is needed.
 
-# 3. Run 30-case WASM corpus parity, Detekt, apiCheck, KMP tests, and packaging checks
-./gradlew verifyWasmReference detekt apiCheck check verifyPackaging
+To inspect the AAR, WASM KLIB and available desktop JARs, build them first.
+
+```sh
+./gradlew buildSudachiJvm buildSudachiAndroid buildSudachiWasm
+./gradlew verifyPackaging
+```
+
+CI also bundles the example against the locally staged Maven package.
+Run these commands separately so Gradle resolves the published metadata.
+
+```sh
+./gradlew :sudachi-kmp:publishKotlinMultiplatformPublicationToSmokeRepoRepository \
+  :sudachi-kmp:publishWasmJsPublicationToSmokeRepoRepository
+./gradlew -Psudachi.testPublished :example:wasmJsBrowserDistribution
 ```
 
 ## License

@@ -8,6 +8,12 @@ pluginManagement {
 
 dependencyResolutionManagement {
     repositories {
+        if (providers.gradleProperty("sudachi.testPublished").isPresent) {
+            exclusiveContent {
+                forRepository { maven { url = uri("build/smoke-maven-repo") } }
+                filter { includeGroup("io.github.eoinfogarty") }
+            }
+        }
         google()
         mavenCentral()
     }
@@ -17,6 +23,7 @@ rootProject.name = "sudachi-kmp"
 
 include(
     ":sudachi-kmp",
+    ":example",
     ":natives:macos-arm64",
     ":natives:macos-x64",
     ":natives:linux-x64",
