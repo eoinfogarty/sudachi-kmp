@@ -1,0 +1,3093 @@
+[
+  {
+    "text": "今日は学校に行きます。",
+    "tokens": [
+      {
+        "surface": "今日",
+        "dictionaryForm": "今日",
+        "reading": "キョウ",
+        "normalizedForm": "今日",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "副詞可能",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 0,
+        "endExclusive": 2,
+        "isOov": false
+      },
+      {
+        "surface": "は",
+        "dictionaryForm": "は",
+        "reading": "ハ",
+        "normalizedForm": "は",
+        "partOfSpeech": [
+          "助詞",
+          "係助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 2,
+        "endExclusive": 3,
+        "isOov": false
+      },
+      {
+        "surface": "学校",
+        "dictionaryForm": "学校",
+        "reading": "ガッコウ",
+        "normalizedForm": "学校",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 3,
+        "endExclusive": 5,
+        "isOov": false
+      },
+      {
+        "surface": "に",
+        "dictionaryForm": "に",
+        "reading": "ニ",
+        "normalizedForm": "に",
+        "partOfSpeech": [
+          "助詞",
+          "格助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 5,
+        "endExclusive": 6,
+        "isOov": false
+      },
+      {
+        "surface": "行き",
+        "dictionaryForm": "行く",
+        "reading": "イキ",
+        "normalizedForm": "行く",
+        "partOfSpeech": [
+          "動詞",
+          "非自立可能",
+          "*",
+          "*",
+          "五段-カ行",
+          "連用形-一般"
+        ],
+        "start": 6,
+        "endExclusive": 8,
+        "isOov": false
+      },
+      {
+        "surface": "ます",
+        "dictionaryForm": "ます",
+        "reading": "マス",
+        "normalizedForm": "ます",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-マス",
+          "終止形-一般"
+        ],
+        "start": 8,
+        "endExclusive": 10,
+        "isOov": false
+      },
+      {
+        "surface": "。",
+        "dictionaryForm": "。",
+        "reading": "。",
+        "normalizedForm": "。",
+        "partOfSpeech": [
+          "補助記号",
+          "句点",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 10,
+        "endExclusive": 11,
+        "isOov": false
+      }
+    ]
+  },
+  {
+    "text": "私は学生です。",
+    "tokens": [
+      {
+        "surface": "私",
+        "dictionaryForm": "私",
+        "reading": "ワタクシ",
+        "normalizedForm": "私",
+        "partOfSpeech": [
+          "代名詞",
+          "*",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 0,
+        "endExclusive": 1,
+        "isOov": false
+      },
+      {
+        "surface": "は",
+        "dictionaryForm": "は",
+        "reading": "ハ",
+        "normalizedForm": "は",
+        "partOfSpeech": [
+          "助詞",
+          "係助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 1,
+        "endExclusive": 2,
+        "isOov": false
+      },
+      {
+        "surface": "学生",
+        "dictionaryForm": "学生",
+        "reading": "ガクセイ",
+        "normalizedForm": "学生",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 2,
+        "endExclusive": 4,
+        "isOov": false
+      },
+      {
+        "surface": "です",
+        "dictionaryForm": "です",
+        "reading": "デス",
+        "normalizedForm": "です",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-デス",
+          "終止形-一般"
+        ],
+        "start": 4,
+        "endExclusive": 6,
+        "isOov": false
+      },
+      {
+        "surface": "。",
+        "dictionaryForm": "。",
+        "reading": "。",
+        "normalizedForm": "。",
+        "partOfSpeech": [
+          "補助記号",
+          "句点",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 6,
+        "endExclusive": 7,
+        "isOov": false
+      }
+    ]
+  },
+  {
+    "text": "これは本です。",
+    "tokens": [
+      {
+        "surface": "これ",
+        "dictionaryForm": "これ",
+        "reading": "コレ",
+        "normalizedForm": "此れ",
+        "partOfSpeech": [
+          "代名詞",
+          "*",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 0,
+        "endExclusive": 2,
+        "isOov": false
+      },
+      {
+        "surface": "は",
+        "dictionaryForm": "は",
+        "reading": "ハ",
+        "normalizedForm": "は",
+        "partOfSpeech": [
+          "助詞",
+          "係助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 2,
+        "endExclusive": 3,
+        "isOov": false
+      },
+      {
+        "surface": "本",
+        "dictionaryForm": "本",
+        "reading": "ホン",
+        "normalizedForm": "本",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 3,
+        "endExclusive": 4,
+        "isOov": false
+      },
+      {
+        "surface": "です",
+        "dictionaryForm": "です",
+        "reading": "デス",
+        "normalizedForm": "です",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-デス",
+          "終止形-一般"
+        ],
+        "start": 4,
+        "endExclusive": 6,
+        "isOov": false
+      },
+      {
+        "surface": "。",
+        "dictionaryForm": "。",
+        "reading": "。",
+        "normalizedForm": "。",
+        "partOfSpeech": [
+          "補助記号",
+          "句点",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 6,
+        "endExclusive": 7,
+        "isOov": false
+      }
+    ]
+  },
+  {
+    "text": "猫が好きです。",
+    "tokens": [
+      {
+        "surface": "猫",
+        "dictionaryForm": "猫",
+        "reading": "ネコ",
+        "normalizedForm": "猫",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 0,
+        "endExclusive": 1,
+        "isOov": false
+      },
+      {
+        "surface": "が",
+        "dictionaryForm": "が",
+        "reading": "ガ",
+        "normalizedForm": "が",
+        "partOfSpeech": [
+          "助詞",
+          "格助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 1,
+        "endExclusive": 2,
+        "isOov": false
+      },
+      {
+        "surface": "好き",
+        "dictionaryForm": "好き",
+        "reading": "スキ",
+        "normalizedForm": "好き",
+        "partOfSpeech": [
+          "形状詞",
+          "一般",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 2,
+        "endExclusive": 4,
+        "isOov": false
+      },
+      {
+        "surface": "です",
+        "dictionaryForm": "です",
+        "reading": "デス",
+        "normalizedForm": "です",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-デス",
+          "終止形-一般"
+        ],
+        "start": 4,
+        "endExclusive": 6,
+        "isOov": false
+      },
+      {
+        "surface": "。",
+        "dictionaryForm": "。",
+        "reading": "。",
+        "normalizedForm": "。",
+        "partOfSpeech": [
+          "補助記号",
+          "句点",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 6,
+        "endExclusive": 7,
+        "isOov": false
+      }
+    ]
+  },
+  {
+    "text": "水を飲みます。",
+    "tokens": [
+      {
+        "surface": "水",
+        "dictionaryForm": "水",
+        "reading": "ミズ",
+        "normalizedForm": "水",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 0,
+        "endExclusive": 1,
+        "isOov": false
+      },
+      {
+        "surface": "を",
+        "dictionaryForm": "を",
+        "reading": "ヲ",
+        "normalizedForm": "を",
+        "partOfSpeech": [
+          "助詞",
+          "格助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 1,
+        "endExclusive": 2,
+        "isOov": false
+      },
+      {
+        "surface": "飲み",
+        "dictionaryForm": "飲む",
+        "reading": "ノミ",
+        "normalizedForm": "飲む",
+        "partOfSpeech": [
+          "動詞",
+          "一般",
+          "*",
+          "*",
+          "五段-マ行",
+          "連用形-一般"
+        ],
+        "start": 2,
+        "endExclusive": 4,
+        "isOov": false
+      },
+      {
+        "surface": "ます",
+        "dictionaryForm": "ます",
+        "reading": "マス",
+        "normalizedForm": "ます",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-マス",
+          "終止形-一般"
+        ],
+        "start": 4,
+        "endExclusive": 6,
+        "isOov": false
+      },
+      {
+        "surface": "。",
+        "dictionaryForm": "。",
+        "reading": "。",
+        "normalizedForm": "。",
+        "partOfSpeech": [
+          "補助記号",
+          "句点",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 6,
+        "endExclusive": 7,
+        "isOov": false
+      }
+    ]
+  },
+  {
+    "text": "ご飯を食べました。",
+    "tokens": [
+      {
+        "surface": "ご飯",
+        "dictionaryForm": "ご飯",
+        "reading": "ゴハン",
+        "normalizedForm": "御飯",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 0,
+        "endExclusive": 2,
+        "isOov": false
+      },
+      {
+        "surface": "を",
+        "dictionaryForm": "を",
+        "reading": "ヲ",
+        "normalizedForm": "を",
+        "partOfSpeech": [
+          "助詞",
+          "格助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 2,
+        "endExclusive": 3,
+        "isOov": false
+      },
+      {
+        "surface": "食べ",
+        "dictionaryForm": "食べる",
+        "reading": "タベ",
+        "normalizedForm": "食べる",
+        "partOfSpeech": [
+          "動詞",
+          "一般",
+          "*",
+          "*",
+          "下一段-バ行",
+          "連用形-一般"
+        ],
+        "start": 3,
+        "endExclusive": 5,
+        "isOov": false
+      },
+      {
+        "surface": "まし",
+        "dictionaryForm": "ます",
+        "reading": "マシ",
+        "normalizedForm": "ます",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-マス",
+          "連用形-一般"
+        ],
+        "start": 5,
+        "endExclusive": 7,
+        "isOov": false
+      },
+      {
+        "surface": "た",
+        "dictionaryForm": "た",
+        "reading": "タ",
+        "normalizedForm": "た",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-タ",
+          "終止形-一般"
+        ],
+        "start": 7,
+        "endExclusive": 8,
+        "isOov": false
+      },
+      {
+        "surface": "。",
+        "dictionaryForm": "。",
+        "reading": "。",
+        "normalizedForm": "。",
+        "partOfSpeech": [
+          "補助記号",
+          "句点",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 8,
+        "endExclusive": 9,
+        "isOov": false
+      }
+    ]
+  },
+  {
+    "text": "明日映画を見ます。",
+    "tokens": [
+      {
+        "surface": "明日",
+        "dictionaryForm": "明日",
+        "reading": "アス",
+        "normalizedForm": "明日",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "副詞可能",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 0,
+        "endExclusive": 2,
+        "isOov": false
+      },
+      {
+        "surface": "映画",
+        "dictionaryForm": "映画",
+        "reading": "エイガ",
+        "normalizedForm": "映画",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 2,
+        "endExclusive": 4,
+        "isOov": false
+      },
+      {
+        "surface": "を",
+        "dictionaryForm": "を",
+        "reading": "ヲ",
+        "normalizedForm": "を",
+        "partOfSpeech": [
+          "助詞",
+          "格助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 4,
+        "endExclusive": 5,
+        "isOov": false
+      },
+      {
+        "surface": "見",
+        "dictionaryForm": "見る",
+        "reading": "ミ",
+        "normalizedForm": "見る",
+        "partOfSpeech": [
+          "動詞",
+          "非自立可能",
+          "*",
+          "*",
+          "上一段-マ行",
+          "連用形-一般"
+        ],
+        "start": 5,
+        "endExclusive": 6,
+        "isOov": false
+      },
+      {
+        "surface": "ます",
+        "dictionaryForm": "ます",
+        "reading": "マス",
+        "normalizedForm": "ます",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-マス",
+          "終止形-一般"
+        ],
+        "start": 6,
+        "endExclusive": 8,
+        "isOov": false
+      },
+      {
+        "surface": "。",
+        "dictionaryForm": "。",
+        "reading": "。",
+        "normalizedForm": "。",
+        "partOfSpeech": [
+          "補助記号",
+          "句点",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 8,
+        "endExclusive": 9,
+        "isOov": false
+      }
+    ]
+  },
+  {
+    "text": "友達と話しました。",
+    "tokens": [
+      {
+        "surface": "友達",
+        "dictionaryForm": "友達",
+        "reading": "トモダチ",
+        "normalizedForm": "友達",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 0,
+        "endExclusive": 2,
+        "isOov": false
+      },
+      {
+        "surface": "と",
+        "dictionaryForm": "と",
+        "reading": "ト",
+        "normalizedForm": "と",
+        "partOfSpeech": [
+          "助詞",
+          "格助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 2,
+        "endExclusive": 3,
+        "isOov": false
+      },
+      {
+        "surface": "話し",
+        "dictionaryForm": "話す",
+        "reading": "ハナシ",
+        "normalizedForm": "話す",
+        "partOfSpeech": [
+          "動詞",
+          "一般",
+          "*",
+          "*",
+          "五段-サ行",
+          "連用形-一般"
+        ],
+        "start": 3,
+        "endExclusive": 5,
+        "isOov": false
+      },
+      {
+        "surface": "まし",
+        "dictionaryForm": "ます",
+        "reading": "マシ",
+        "normalizedForm": "ます",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-マス",
+          "連用形-一般"
+        ],
+        "start": 5,
+        "endExclusive": 7,
+        "isOov": false
+      },
+      {
+        "surface": "た",
+        "dictionaryForm": "た",
+        "reading": "タ",
+        "normalizedForm": "た",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-タ",
+          "終止形-一般"
+        ],
+        "start": 7,
+        "endExclusive": 8,
+        "isOov": false
+      },
+      {
+        "surface": "。",
+        "dictionaryForm": "。",
+        "reading": "。",
+        "normalizedForm": "。",
+        "partOfSpeech": [
+          "補助記号",
+          "句点",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 8,
+        "endExclusive": 9,
+        "isOov": false
+      }
+    ]
+  },
+  {
+    "text": "電車で行きます。",
+    "tokens": [
+      {
+        "surface": "電車",
+        "dictionaryForm": "電車",
+        "reading": "デンシャ",
+        "normalizedForm": "電車",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 0,
+        "endExclusive": 2,
+        "isOov": false
+      },
+      {
+        "surface": "で",
+        "dictionaryForm": "で",
+        "reading": "デ",
+        "normalizedForm": "で",
+        "partOfSpeech": [
+          "助詞",
+          "格助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 2,
+        "endExclusive": 3,
+        "isOov": false
+      },
+      {
+        "surface": "行き",
+        "dictionaryForm": "行く",
+        "reading": "イキ",
+        "normalizedForm": "行く",
+        "partOfSpeech": [
+          "動詞",
+          "非自立可能",
+          "*",
+          "*",
+          "五段-カ行",
+          "連用形-一般"
+        ],
+        "start": 3,
+        "endExclusive": 5,
+        "isOov": false
+      },
+      {
+        "surface": "ます",
+        "dictionaryForm": "ます",
+        "reading": "マス",
+        "normalizedForm": "ます",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-マス",
+          "終止形-一般"
+        ],
+        "start": 5,
+        "endExclusive": 7,
+        "isOov": false
+      },
+      {
+        "surface": "。",
+        "dictionaryForm": "。",
+        "reading": "。",
+        "normalizedForm": "。",
+        "partOfSpeech": [
+          "補助記号",
+          "句点",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 7,
+        "endExclusive": 8,
+        "isOov": false
+      }
+    ]
+  },
+  {
+    "text": "家に帰ります。",
+    "tokens": [
+      {
+        "surface": "家",
+        "dictionaryForm": "家",
+        "reading": "イエ",
+        "normalizedForm": "家",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 0,
+        "endExclusive": 1,
+        "isOov": false
+      },
+      {
+        "surface": "に",
+        "dictionaryForm": "に",
+        "reading": "ニ",
+        "normalizedForm": "に",
+        "partOfSpeech": [
+          "助詞",
+          "格助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 1,
+        "endExclusive": 2,
+        "isOov": false
+      },
+      {
+        "surface": "帰り",
+        "dictionaryForm": "帰る",
+        "reading": "カエリ",
+        "normalizedForm": "帰る",
+        "partOfSpeech": [
+          "動詞",
+          "一般",
+          "*",
+          "*",
+          "五段-ラ行",
+          "連用形-一般"
+        ],
+        "start": 2,
+        "endExclusive": 4,
+        "isOov": false
+      },
+      {
+        "surface": "ます",
+        "dictionaryForm": "ます",
+        "reading": "マス",
+        "normalizedForm": "ます",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-マス",
+          "終止形-一般"
+        ],
+        "start": 4,
+        "endExclusive": 6,
+        "isOov": false
+      },
+      {
+        "surface": "。",
+        "dictionaryForm": "。",
+        "reading": "。",
+        "normalizedForm": "。",
+        "partOfSpeech": [
+          "補助記号",
+          "句点",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 6,
+        "endExclusive": 7,
+        "isOov": false
+      }
+    ]
+  },
+  {
+    "text": "大きい犬がいます。",
+    "tokens": [
+      {
+        "surface": "大きい",
+        "dictionaryForm": "大きい",
+        "reading": "オオキイ",
+        "normalizedForm": "大きい",
+        "partOfSpeech": [
+          "形容詞",
+          "一般",
+          "*",
+          "*",
+          "形容詞",
+          "連体形-一般"
+        ],
+        "start": 0,
+        "endExclusive": 3,
+        "isOov": false
+      },
+      {
+        "surface": "犬",
+        "dictionaryForm": "犬",
+        "reading": "イヌ",
+        "normalizedForm": "犬",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 3,
+        "endExclusive": 4,
+        "isOov": false
+      },
+      {
+        "surface": "が",
+        "dictionaryForm": "が",
+        "reading": "ガ",
+        "normalizedForm": "が",
+        "partOfSpeech": [
+          "助詞",
+          "格助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 4,
+        "endExclusive": 5,
+        "isOov": false
+      },
+      {
+        "surface": "い",
+        "dictionaryForm": "いる",
+        "reading": "イ",
+        "normalizedForm": "居る",
+        "partOfSpeech": [
+          "動詞",
+          "非自立可能",
+          "*",
+          "*",
+          "上一段-ア行",
+          "連用形-一般"
+        ],
+        "start": 5,
+        "endExclusive": 6,
+        "isOov": false
+      },
+      {
+        "surface": "ます",
+        "dictionaryForm": "ます",
+        "reading": "マス",
+        "normalizedForm": "ます",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-マス",
+          "終止形-一般"
+        ],
+        "start": 6,
+        "endExclusive": 8,
+        "isOov": false
+      },
+      {
+        "surface": "。",
+        "dictionaryForm": "。",
+        "reading": "。",
+        "normalizedForm": "。",
+        "partOfSpeech": [
+          "補助記号",
+          "句点",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 8,
+        "endExclusive": 9,
+        "isOov": false
+      }
+    ]
+  },
+  {
+    "text": "静かな町です。",
+    "tokens": [
+      {
+        "surface": "静か",
+        "dictionaryForm": "静か",
+        "reading": "シズカ",
+        "normalizedForm": "静か",
+        "partOfSpeech": [
+          "形状詞",
+          "一般",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 0,
+        "endExclusive": 2,
+        "isOov": false
+      },
+      {
+        "surface": "な",
+        "dictionaryForm": "だ",
+        "reading": "ナ",
+        "normalizedForm": "だ",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-ダ",
+          "連体形-一般"
+        ],
+        "start": 2,
+        "endExclusive": 3,
+        "isOov": false
+      },
+      {
+        "surface": "町",
+        "dictionaryForm": "町",
+        "reading": "マチ",
+        "normalizedForm": "町",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 3,
+        "endExclusive": 4,
+        "isOov": false
+      },
+      {
+        "surface": "です",
+        "dictionaryForm": "です",
+        "reading": "デス",
+        "normalizedForm": "です",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-デス",
+          "終止形-一般"
+        ],
+        "start": 4,
+        "endExclusive": 6,
+        "isOov": false
+      },
+      {
+        "surface": "。",
+        "dictionaryForm": "。",
+        "reading": "。",
+        "normalizedForm": "。",
+        "partOfSpeech": [
+          "補助記号",
+          "句点",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 6,
+        "endExclusive": 7,
+        "isOov": false
+      }
+    ]
+  },
+  {
+    "text": "新しい靴を買いました。",
+    "tokens": [
+      {
+        "surface": "新しい",
+        "dictionaryForm": "新しい",
+        "reading": "アタラシイ",
+        "normalizedForm": "新しい",
+        "partOfSpeech": [
+          "形容詞",
+          "一般",
+          "*",
+          "*",
+          "形容詞",
+          "連体形-一般"
+        ],
+        "start": 0,
+        "endExclusive": 3,
+        "isOov": false
+      },
+      {
+        "surface": "靴",
+        "dictionaryForm": "靴",
+        "reading": "クツ",
+        "normalizedForm": "靴",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 3,
+        "endExclusive": 4,
+        "isOov": false
+      },
+      {
+        "surface": "を",
+        "dictionaryForm": "を",
+        "reading": "ヲ",
+        "normalizedForm": "を",
+        "partOfSpeech": [
+          "助詞",
+          "格助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 4,
+        "endExclusive": 5,
+        "isOov": false
+      },
+      {
+        "surface": "買い",
+        "dictionaryForm": "買う",
+        "reading": "カイ",
+        "normalizedForm": "買う",
+        "partOfSpeech": [
+          "動詞",
+          "一般",
+          "*",
+          "*",
+          "五段-ワア行",
+          "連用形-一般"
+        ],
+        "start": 5,
+        "endExclusive": 7,
+        "isOov": false
+      },
+      {
+        "surface": "まし",
+        "dictionaryForm": "ます",
+        "reading": "マシ",
+        "normalizedForm": "ます",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-マス",
+          "連用形-一般"
+        ],
+        "start": 7,
+        "endExclusive": 9,
+        "isOov": false
+      },
+      {
+        "surface": "た",
+        "dictionaryForm": "た",
+        "reading": "タ",
+        "normalizedForm": "た",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-タ",
+          "終止形-一般"
+        ],
+        "start": 9,
+        "endExclusive": 10,
+        "isOov": false
+      },
+      {
+        "surface": "。",
+        "dictionaryForm": "。",
+        "reading": "。",
+        "normalizedForm": "。",
+        "partOfSpeech": [
+          "補助記号",
+          "句点",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 10,
+        "endExclusive": 11,
+        "isOov": false
+      }
+    ]
+  },
+  {
+    "text": "日本語を勉強しています。",
+    "tokens": [
+      {
+        "surface": "日本語",
+        "dictionaryForm": "日本語",
+        "reading": "ニホンゴ",
+        "normalizedForm": "日本語",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 0,
+        "endExclusive": 3,
+        "isOov": false
+      },
+      {
+        "surface": "を",
+        "dictionaryForm": "を",
+        "reading": "ヲ",
+        "normalizedForm": "を",
+        "partOfSpeech": [
+          "助詞",
+          "格助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 3,
+        "endExclusive": 4,
+        "isOov": false
+      },
+      {
+        "surface": "勉強",
+        "dictionaryForm": "勉強",
+        "reading": "ベンキョウ",
+        "normalizedForm": "勉強",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "サ変可能",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 4,
+        "endExclusive": 6,
+        "isOov": false
+      },
+      {
+        "surface": "し",
+        "dictionaryForm": "する",
+        "reading": "シ",
+        "normalizedForm": "為る",
+        "partOfSpeech": [
+          "動詞",
+          "非自立可能",
+          "*",
+          "*",
+          "サ行変格",
+          "連用形-一般"
+        ],
+        "start": 6,
+        "endExclusive": 7,
+        "isOov": false
+      },
+      {
+        "surface": "て",
+        "dictionaryForm": "て",
+        "reading": "テ",
+        "normalizedForm": "て",
+        "partOfSpeech": [
+          "助詞",
+          "接続助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 7,
+        "endExclusive": 8,
+        "isOov": false
+      },
+      {
+        "surface": "い",
+        "dictionaryForm": "いる",
+        "reading": "イ",
+        "normalizedForm": "居る",
+        "partOfSpeech": [
+          "動詞",
+          "非自立可能",
+          "*",
+          "*",
+          "上一段-ア行",
+          "連用形-一般"
+        ],
+        "start": 8,
+        "endExclusive": 9,
+        "isOov": false
+      },
+      {
+        "surface": "ます",
+        "dictionaryForm": "ます",
+        "reading": "マス",
+        "normalizedForm": "ます",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-マス",
+          "終止形-一般"
+        ],
+        "start": 9,
+        "endExclusive": 11,
+        "isOov": false
+      },
+      {
+        "surface": "。",
+        "dictionaryForm": "。",
+        "reading": "。",
+        "normalizedForm": "。",
+        "partOfSpeech": [
+          "補助記号",
+          "句点",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 11,
+        "endExclusive": 12,
+        "isOov": false
+      }
+    ]
+  },
+  {
+    "text": "昨日は雨でした。",
+    "tokens": [
+      {
+        "surface": "昨日",
+        "dictionaryForm": "昨日",
+        "reading": "キノウ",
+        "normalizedForm": "昨日",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "副詞可能",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 0,
+        "endExclusive": 2,
+        "isOov": false
+      },
+      {
+        "surface": "は",
+        "dictionaryForm": "は",
+        "reading": "ハ",
+        "normalizedForm": "は",
+        "partOfSpeech": [
+          "助詞",
+          "係助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 2,
+        "endExclusive": 3,
+        "isOov": false
+      },
+      {
+        "surface": "雨",
+        "dictionaryForm": "雨",
+        "reading": "アメ",
+        "normalizedForm": "雨",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 3,
+        "endExclusive": 4,
+        "isOov": false
+      },
+      {
+        "surface": "でし",
+        "dictionaryForm": "です",
+        "reading": "デシ",
+        "normalizedForm": "です",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-デス",
+          "連用形-一般"
+        ],
+        "start": 4,
+        "endExclusive": 6,
+        "isOov": false
+      },
+      {
+        "surface": "た",
+        "dictionaryForm": "た",
+        "reading": "タ",
+        "normalizedForm": "た",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-タ",
+          "終止形-一般"
+        ],
+        "start": 6,
+        "endExclusive": 7,
+        "isOov": false
+      },
+      {
+        "surface": "。",
+        "dictionaryForm": "。",
+        "reading": "。",
+        "normalizedForm": "。",
+        "partOfSpeech": [
+          "補助記号",
+          "句点",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 7,
+        "endExclusive": 8,
+        "isOov": false
+      }
+    ]
+  },
+  {
+    "text": "来週東京へ行くつもりです。",
+    "tokens": [
+      {
+        "surface": "来週",
+        "dictionaryForm": "来週",
+        "reading": "ライシュウ",
+        "normalizedForm": "来週",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "副詞可能",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 0,
+        "endExclusive": 2,
+        "isOov": false
+      },
+      {
+        "surface": "東京",
+        "dictionaryForm": "東京",
+        "reading": "トウキョウ",
+        "normalizedForm": "東京",
+        "partOfSpeech": [
+          "名詞",
+          "固有名詞",
+          "地名",
+          "一般",
+          "*",
+          "*"
+        ],
+        "start": 2,
+        "endExclusive": 4,
+        "isOov": false
+      },
+      {
+        "surface": "へ",
+        "dictionaryForm": "へ",
+        "reading": "ヘ",
+        "normalizedForm": "へ",
+        "partOfSpeech": [
+          "助詞",
+          "格助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 4,
+        "endExclusive": 5,
+        "isOov": false
+      },
+      {
+        "surface": "行く",
+        "dictionaryForm": "行く",
+        "reading": "イク",
+        "normalizedForm": "行く",
+        "partOfSpeech": [
+          "動詞",
+          "非自立可能",
+          "*",
+          "*",
+          "五段-カ行",
+          "連体形-一般"
+        ],
+        "start": 5,
+        "endExclusive": 7,
+        "isOov": false
+      },
+      {
+        "surface": "つもり",
+        "dictionaryForm": "つもり",
+        "reading": "ツモリ",
+        "normalizedForm": "積もり",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 7,
+        "endExclusive": 10,
+        "isOov": false
+      },
+      {
+        "surface": "です",
+        "dictionaryForm": "です",
+        "reading": "デス",
+        "normalizedForm": "です",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-デス",
+          "終止形-一般"
+        ],
+        "start": 10,
+        "endExclusive": 12,
+        "isOov": false
+      },
+      {
+        "surface": "。",
+        "dictionaryForm": "。",
+        "reading": "。",
+        "normalizedForm": "。",
+        "partOfSpeech": [
+          "補助記号",
+          "句点",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 12,
+        "endExclusive": 13,
+        "isOov": false
+      }
+    ]
+  },
+  {
+    "text": "コンピューターを使っています。",
+    "tokens": [
+      {
+        "surface": "コンピューター",
+        "dictionaryForm": "コンピューター",
+        "reading": "コンピューター",
+        "normalizedForm": "コンピューター",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 0,
+        "endExclusive": 7,
+        "isOov": false
+      },
+      {
+        "surface": "を",
+        "dictionaryForm": "を",
+        "reading": "ヲ",
+        "normalizedForm": "を",
+        "partOfSpeech": [
+          "助詞",
+          "格助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 7,
+        "endExclusive": 8,
+        "isOov": false
+      },
+      {
+        "surface": "使っ",
+        "dictionaryForm": "使う",
+        "reading": "ツカッ",
+        "normalizedForm": "使う",
+        "partOfSpeech": [
+          "動詞",
+          "一般",
+          "*",
+          "*",
+          "五段-ワア行",
+          "連用形-促音便"
+        ],
+        "start": 8,
+        "endExclusive": 10,
+        "isOov": false
+      },
+      {
+        "surface": "て",
+        "dictionaryForm": "て",
+        "reading": "テ",
+        "normalizedForm": "て",
+        "partOfSpeech": [
+          "助詞",
+          "接続助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 10,
+        "endExclusive": 11,
+        "isOov": false
+      },
+      {
+        "surface": "い",
+        "dictionaryForm": "いる",
+        "reading": "イ",
+        "normalizedForm": "居る",
+        "partOfSpeech": [
+          "動詞",
+          "非自立可能",
+          "*",
+          "*",
+          "上一段-ア行",
+          "連用形-一般"
+        ],
+        "start": 11,
+        "endExclusive": 12,
+        "isOov": false
+      },
+      {
+        "surface": "ます",
+        "dictionaryForm": "ます",
+        "reading": "マス",
+        "normalizedForm": "ます",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-マス",
+          "終止形-一般"
+        ],
+        "start": 12,
+        "endExclusive": 14,
+        "isOov": false
+      },
+      {
+        "surface": "。",
+        "dictionaryForm": "。",
+        "reading": "。",
+        "normalizedForm": "。",
+        "partOfSpeech": [
+          "補助記号",
+          "句点",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 14,
+        "endExclusive": 15,
+        "isOov": false
+      }
+    ]
+  },
+  {
+    "text": "スーパーでパンと牛乳を買います。",
+    "tokens": [
+      {
+        "surface": "スーパー",
+        "dictionaryForm": "スーパー",
+        "reading": "スーパー",
+        "normalizedForm": "スーパー",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 0,
+        "endExclusive": 4,
+        "isOov": false
+      },
+      {
+        "surface": "で",
+        "dictionaryForm": "で",
+        "reading": "デ",
+        "normalizedForm": "で",
+        "partOfSpeech": [
+          "助詞",
+          "格助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 4,
+        "endExclusive": 5,
+        "isOov": false
+      },
+      {
+        "surface": "パン",
+        "dictionaryForm": "パン",
+        "reading": "パン",
+        "normalizedForm": "パン",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 5,
+        "endExclusive": 7,
+        "isOov": false
+      },
+      {
+        "surface": "と",
+        "dictionaryForm": "と",
+        "reading": "ト",
+        "normalizedForm": "と",
+        "partOfSpeech": [
+          "助詞",
+          "格助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 7,
+        "endExclusive": 8,
+        "isOov": false
+      },
+      {
+        "surface": "牛乳",
+        "dictionaryForm": "牛乳",
+        "reading": "ギュウニュウ",
+        "normalizedForm": "牛乳",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 8,
+        "endExclusive": 10,
+        "isOov": false
+      },
+      {
+        "surface": "を",
+        "dictionaryForm": "を",
+        "reading": "ヲ",
+        "normalizedForm": "を",
+        "partOfSpeech": [
+          "助詞",
+          "格助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 10,
+        "endExclusive": 11,
+        "isOov": false
+      },
+      {
+        "surface": "買い",
+        "dictionaryForm": "買う",
+        "reading": "カイ",
+        "normalizedForm": "買う",
+        "partOfSpeech": [
+          "動詞",
+          "一般",
+          "*",
+          "*",
+          "五段-ワア行",
+          "連用形-一般"
+        ],
+        "start": 11,
+        "endExclusive": 13,
+        "isOov": false
+      },
+      {
+        "surface": "ます",
+        "dictionaryForm": "ます",
+        "reading": "マス",
+        "normalizedForm": "ます",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-マス",
+          "終止形-一般"
+        ],
+        "start": 13,
+        "endExclusive": 15,
+        "isOov": false
+      },
+      {
+        "surface": "。",
+        "dictionaryForm": "。",
+        "reading": "。",
+        "normalizedForm": "。",
+        "partOfSpeech": [
+          "補助記号",
+          "句点",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 15,
+        "endExclusive": 16,
+        "isOov": false
+      }
+    ]
+  },
+  {
+    "text": "お茶をください。",
+    "tokens": [
+      {
+        "surface": "お",
+        "dictionaryForm": "お",
+        "reading": "オ",
+        "normalizedForm": "御",
+        "partOfSpeech": [
+          "接頭辞",
+          "*",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 0,
+        "endExclusive": 1,
+        "isOov": false
+      },
+      {
+        "surface": "茶",
+        "dictionaryForm": "茶",
+        "reading": "チャ",
+        "normalizedForm": "茶",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 1,
+        "endExclusive": 2,
+        "isOov": false
+      },
+      {
+        "surface": "を",
+        "dictionaryForm": "を",
+        "reading": "ヲ",
+        "normalizedForm": "を",
+        "partOfSpeech": [
+          "助詞",
+          "格助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 2,
+        "endExclusive": 3,
+        "isOov": false
+      },
+      {
+        "surface": "ください",
+        "dictionaryForm": "くださる",
+        "reading": "クダサイ",
+        "normalizedForm": "下さる",
+        "partOfSpeech": [
+          "動詞",
+          "非自立可能",
+          "*",
+          "*",
+          "五段-ラ行",
+          "命令形"
+        ],
+        "start": 3,
+        "endExclusive": 7,
+        "isOov": false
+      },
+      {
+        "surface": "。",
+        "dictionaryForm": "。",
+        "reading": "。",
+        "normalizedForm": "。",
+        "partOfSpeech": [
+          "補助記号",
+          "句点",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 7,
+        "endExclusive": 8,
+        "isOov": false
+      }
+    ]
+  },
+  {
+    "text": "すもももももももものうち",
+    "tokens": [
+      {
+        "surface": "すもも",
+        "dictionaryForm": "すもも",
+        "reading": "スモモ",
+        "normalizedForm": "李",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 0,
+        "endExclusive": 3,
+        "isOov": false
+      },
+      {
+        "surface": "も",
+        "dictionaryForm": "も",
+        "reading": "モ",
+        "normalizedForm": "も",
+        "partOfSpeech": [
+          "助詞",
+          "係助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 3,
+        "endExclusive": 4,
+        "isOov": false
+      },
+      {
+        "surface": "もも",
+        "dictionaryForm": "もも",
+        "reading": "モモ",
+        "normalizedForm": "もも",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 4,
+        "endExclusive": 6,
+        "isOov": false
+      },
+      {
+        "surface": "も",
+        "dictionaryForm": "も",
+        "reading": "モ",
+        "normalizedForm": "も",
+        "partOfSpeech": [
+          "助詞",
+          "係助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 6,
+        "endExclusive": 7,
+        "isOov": false
+      },
+      {
+        "surface": "もも",
+        "dictionaryForm": "もも",
+        "reading": "モモ",
+        "normalizedForm": "もも",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 7,
+        "endExclusive": 9,
+        "isOov": false
+      },
+      {
+        "surface": "の",
+        "dictionaryForm": "の",
+        "reading": "ノ",
+        "normalizedForm": "の",
+        "partOfSpeech": [
+          "助詞",
+          "格助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 9,
+        "endExclusive": 10,
+        "isOov": false
+      },
+      {
+        "surface": "うち",
+        "dictionaryForm": "うち",
+        "reading": "ウチ",
+        "normalizedForm": "うち",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "副詞可能",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 10,
+        "endExclusive": 12,
+        "isOov": false
+      }
+    ]
+  },
+  {
+    "text": "私はコーヒーが好きです。",
+    "tokens": [
+      {
+        "surface": "私",
+        "dictionaryForm": "私",
+        "reading": "ワタクシ",
+        "normalizedForm": "私",
+        "partOfSpeech": [
+          "代名詞",
+          "*",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 0,
+        "endExclusive": 1,
+        "isOov": false
+      },
+      {
+        "surface": "は",
+        "dictionaryForm": "は",
+        "reading": "ハ",
+        "normalizedForm": "は",
+        "partOfSpeech": [
+          "助詞",
+          "係助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 1,
+        "endExclusive": 2,
+        "isOov": false
+      },
+      {
+        "surface": "コーヒー",
+        "dictionaryForm": "コーヒー",
+        "reading": "コーヒー",
+        "normalizedForm": "コーヒー",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 2,
+        "endExclusive": 6,
+        "isOov": false
+      },
+      {
+        "surface": "が",
+        "dictionaryForm": "が",
+        "reading": "ガ",
+        "normalizedForm": "が",
+        "partOfSpeech": [
+          "助詞",
+          "格助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 6,
+        "endExclusive": 7,
+        "isOov": false
+      },
+      {
+        "surface": "好き",
+        "dictionaryForm": "好き",
+        "reading": "スキ",
+        "normalizedForm": "好き",
+        "partOfSpeech": [
+          "形状詞",
+          "一般",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 7,
+        "endExclusive": 9,
+        "isOov": false
+      },
+      {
+        "surface": "です",
+        "dictionaryForm": "です",
+        "reading": "デス",
+        "normalizedForm": "です",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-デス",
+          "終止形-一般"
+        ],
+        "start": 9,
+        "endExclusive": 11,
+        "isOov": false
+      },
+      {
+        "surface": "。",
+        "dictionaryForm": "。",
+        "reading": "。",
+        "normalizedForm": "。",
+        "partOfSpeech": [
+          "補助記号",
+          "句点",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 11,
+        "endExclusive": 12,
+        "isOov": false
+      }
+    ]
+  },
+  {
+    "text": "食べなかった。",
+    "tokens": [
+      {
+        "surface": "食べ",
+        "dictionaryForm": "食べる",
+        "reading": "タベ",
+        "normalizedForm": "食べる",
+        "partOfSpeech": [
+          "動詞",
+          "一般",
+          "*",
+          "*",
+          "下一段-バ行",
+          "未然形-一般"
+        ],
+        "start": 0,
+        "endExclusive": 2,
+        "isOov": false
+      },
+      {
+        "surface": "なかっ",
+        "dictionaryForm": "ない",
+        "reading": "ナカッ",
+        "normalizedForm": "ない",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-ナイ",
+          "連用形-促音便"
+        ],
+        "start": 2,
+        "endExclusive": 5,
+        "isOov": false
+      },
+      {
+        "surface": "た",
+        "dictionaryForm": "た",
+        "reading": "タ",
+        "normalizedForm": "た",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-タ",
+          "終止形-一般"
+        ],
+        "start": 5,
+        "endExclusive": 6,
+        "isOov": false
+      },
+      {
+        "surface": "。",
+        "dictionaryForm": "。",
+        "reading": "。",
+        "normalizedForm": "。",
+        "partOfSpeech": [
+          "補助記号",
+          "句点",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 6,
+        "endExclusive": 7,
+        "isOov": false
+      }
+    ]
+  },
+  {
+    "text": "行かなければなりません。",
+    "tokens": [
+      {
+        "surface": "行か",
+        "dictionaryForm": "行く",
+        "reading": "イカ",
+        "normalizedForm": "行く",
+        "partOfSpeech": [
+          "動詞",
+          "非自立可能",
+          "*",
+          "*",
+          "五段-カ行",
+          "未然形-一般"
+        ],
+        "start": 0,
+        "endExclusive": 2,
+        "isOov": false
+      },
+      {
+        "surface": "なけれ",
+        "dictionaryForm": "ない",
+        "reading": "ナケレ",
+        "normalizedForm": "ない",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-ナイ",
+          "仮定形-一般"
+        ],
+        "start": 2,
+        "endExclusive": 5,
+        "isOov": false
+      },
+      {
+        "surface": "ば",
+        "dictionaryForm": "ば",
+        "reading": "バ",
+        "normalizedForm": "ば",
+        "partOfSpeech": [
+          "助詞",
+          "接続助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 5,
+        "endExclusive": 6,
+        "isOov": false
+      },
+      {
+        "surface": "なり",
+        "dictionaryForm": "なる",
+        "reading": "ナリ",
+        "normalizedForm": "成る",
+        "partOfSpeech": [
+          "動詞",
+          "非自立可能",
+          "*",
+          "*",
+          "五段-ラ行",
+          "連用形-一般"
+        ],
+        "start": 6,
+        "endExclusive": 8,
+        "isOov": false
+      },
+      {
+        "surface": "ませ",
+        "dictionaryForm": "ます",
+        "reading": "マセ",
+        "normalizedForm": "ます",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-マス",
+          "未然形-一般"
+        ],
+        "start": 8,
+        "endExclusive": 10,
+        "isOov": false
+      },
+      {
+        "surface": "ん",
+        "dictionaryForm": "ぬ",
+        "reading": "ン",
+        "normalizedForm": "ず",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-ヌ",
+          "終止形-撥音便"
+        ],
+        "start": 10,
+        "endExclusive": 11,
+        "isOov": false
+      },
+      {
+        "surface": "。",
+        "dictionaryForm": "。",
+        "reading": "。",
+        "normalizedForm": "。",
+        "partOfSpeech": [
+          "補助記号",
+          "句点",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 11,
+        "endExclusive": 12,
+        "isOov": false
+      }
+    ]
+  },
+  {
+    "text": "東京タワーを見ました。",
+    "tokens": [
+      {
+        "surface": "東京",
+        "dictionaryForm": "東京",
+        "reading": "トウキョウ",
+        "normalizedForm": "東京",
+        "partOfSpeech": [
+          "名詞",
+          "固有名詞",
+          "地名",
+          "一般",
+          "*",
+          "*"
+        ],
+        "start": 0,
+        "endExclusive": 2,
+        "isOov": false
+      },
+      {
+        "surface": "タワー",
+        "dictionaryForm": "タワー",
+        "reading": "タワー",
+        "normalizedForm": "タワー",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 2,
+        "endExclusive": 5,
+        "isOov": false
+      },
+      {
+        "surface": "を",
+        "dictionaryForm": "を",
+        "reading": "ヲ",
+        "normalizedForm": "を",
+        "partOfSpeech": [
+          "助詞",
+          "格助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 5,
+        "endExclusive": 6,
+        "isOov": false
+      },
+      {
+        "surface": "見",
+        "dictionaryForm": "見る",
+        "reading": "ミ",
+        "normalizedForm": "見る",
+        "partOfSpeech": [
+          "動詞",
+          "非自立可能",
+          "*",
+          "*",
+          "上一段-マ行",
+          "連用形-一般"
+        ],
+        "start": 6,
+        "endExclusive": 7,
+        "isOov": false
+      },
+      {
+        "surface": "まし",
+        "dictionaryForm": "ます",
+        "reading": "マシ",
+        "normalizedForm": "ます",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-マス",
+          "連用形-一般"
+        ],
+        "start": 7,
+        "endExclusive": 9,
+        "isOov": false
+      },
+      {
+        "surface": "た",
+        "dictionaryForm": "た",
+        "reading": "タ",
+        "normalizedForm": "た",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-タ",
+          "終止形-一般"
+        ],
+        "start": 9,
+        "endExclusive": 10,
+        "isOov": false
+      },
+      {
+        "surface": "。",
+        "dictionaryForm": "。",
+        "reading": "。",
+        "normalizedForm": "。",
+        "partOfSpeech": [
+          "補助記号",
+          "句点",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 10,
+        "endExclusive": 11,
+        "isOov": false
+      }
+    ]
+  },
+  {
+    "text": "ＡＩとＷｅｂを学ぶ。",
+    "tokens": [
+      {
+        "surface": "ＡＩ",
+        "dictionaryForm": "AI",
+        "reading": "エーアイ",
+        "normalizedForm": "AI",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 0,
+        "endExclusive": 2,
+        "isOov": false
+      },
+      {
+        "surface": "と",
+        "dictionaryForm": "と",
+        "reading": "ト",
+        "normalizedForm": "と",
+        "partOfSpeech": [
+          "助詞",
+          "格助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 2,
+        "endExclusive": 3,
+        "isOov": false
+      },
+      {
+        "surface": "Ｗｅｂ",
+        "dictionaryForm": "web",
+        "reading": "ウェブ",
+        "normalizedForm": "ウェブ",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 3,
+        "endExclusive": 6,
+        "isOov": false
+      },
+      {
+        "surface": "を",
+        "dictionaryForm": "を",
+        "reading": "ヲ",
+        "normalizedForm": "を",
+        "partOfSpeech": [
+          "助詞",
+          "格助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 6,
+        "endExclusive": 7,
+        "isOov": false
+      },
+      {
+        "surface": "学ぶ",
+        "dictionaryForm": "学ぶ",
+        "reading": "マナブ",
+        "normalizedForm": "学ぶ",
+        "partOfSpeech": [
+          "動詞",
+          "一般",
+          "*",
+          "*",
+          "五段-バ行",
+          "終止形-一般"
+        ],
+        "start": 7,
+        "endExclusive": 9,
+        "isOov": false
+      },
+      {
+        "surface": "。",
+        "dictionaryForm": "。",
+        "reading": "。",
+        "normalizedForm": "。",
+        "partOfSpeech": [
+          "補助記号",
+          "句点",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 9,
+        "endExclusive": 10,
+        "isOov": false
+      }
+    ]
+  },
+  {
+    "text": "😊猫",
+    "tokens": [
+      {
+        "surface": "😊",
+        "dictionaryForm": "😊",
+        "reading": "😊",
+        "normalizedForm": "😊",
+        "partOfSpeech": [
+          "補助記号",
+          "一般",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 0,
+        "endExclusive": 2,
+        "isOov": true
+      },
+      {
+        "surface": "猫",
+        "dictionaryForm": "猫",
+        "reading": "ネコ",
+        "normalizedForm": "猫",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 2,
+        "endExclusive": 3,
+        "isOov": false
+      }
+    ]
+  },
+  {
+    "text": "ゼロックスでピザを食べる。",
+    "tokens": [
+      {
+        "surface": "ゼロックス",
+        "dictionaryForm": "ゼロックス",
+        "reading": "ゼロックス",
+        "normalizedForm": "ゼロックス",
+        "partOfSpeech": [
+          "名詞",
+          "固有名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 0,
+        "endExclusive": 5,
+        "isOov": false
+      },
+      {
+        "surface": "で",
+        "dictionaryForm": "で",
+        "reading": "デ",
+        "normalizedForm": "で",
+        "partOfSpeech": [
+          "助詞",
+          "格助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 5,
+        "endExclusive": 6,
+        "isOov": false
+      },
+      {
+        "surface": "ピザ",
+        "dictionaryForm": "ピザ",
+        "reading": "ピザ",
+        "normalizedForm": "ピザ",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 6,
+        "endExclusive": 8,
+        "isOov": false
+      },
+      {
+        "surface": "を",
+        "dictionaryForm": "を",
+        "reading": "ヲ",
+        "normalizedForm": "を",
+        "partOfSpeech": [
+          "助詞",
+          "格助詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 8,
+        "endExclusive": 9,
+        "isOov": false
+      },
+      {
+        "surface": "食べる",
+        "dictionaryForm": "食べる",
+        "reading": "タベル",
+        "normalizedForm": "食べる",
+        "partOfSpeech": [
+          "動詞",
+          "一般",
+          "*",
+          "*",
+          "下一段-バ行",
+          "終止形-一般"
+        ],
+        "start": 9,
+        "endExclusive": 12,
+        "isOov": false
+      },
+      {
+        "surface": "。",
+        "dictionaryForm": "。",
+        "reading": "。",
+        "normalizedForm": "。",
+        "partOfSpeech": [
+          "補助記号",
+          "句点",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 12,
+        "endExclusive": 13,
+        "isOov": false
+      }
+    ]
+  },
+  {
+    "text": "123円です。",
+    "tokens": [
+      {
+        "surface": "123",
+        "dictionaryForm": "123",
+        "reading": "イチニサン",
+        "normalizedForm": "123",
+        "partOfSpeech": [
+          "名詞",
+          "数詞",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 0,
+        "endExclusive": 3,
+        "isOov": true
+      },
+      {
+        "surface": "円",
+        "dictionaryForm": "円",
+        "reading": "エン",
+        "normalizedForm": "円",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "助数詞可能",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 3,
+        "endExclusive": 4,
+        "isOov": false
+      },
+      {
+        "surface": "です",
+        "dictionaryForm": "です",
+        "reading": "デス",
+        "normalizedForm": "です",
+        "partOfSpeech": [
+          "助動詞",
+          "*",
+          "*",
+          "*",
+          "助動詞-デス",
+          "終止形-一般"
+        ],
+        "start": 4,
+        "endExclusive": 6,
+        "isOov": false
+      },
+      {
+        "surface": "。",
+        "dictionaryForm": "。",
+        "reading": "。",
+        "normalizedForm": "。",
+        "partOfSpeech": [
+          "補助記号",
+          "句点",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 6,
+        "endExclusive": 7,
+        "isOov": false
+      }
+    ]
+  },
+  {
+    "text": "Hello、世界！",
+    "tokens": [
+      {
+        "surface": "Hello",
+        "dictionaryForm": "Hello",
+        "reading": "ハロー",
+        "normalizedForm": "ハロー",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 0,
+        "endExclusive": 5,
+        "isOov": false
+      },
+      {
+        "surface": "、",
+        "dictionaryForm": "、",
+        "reading": "、",
+        "normalizedForm": "、",
+        "partOfSpeech": [
+          "補助記号",
+          "読点",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 5,
+        "endExclusive": 6,
+        "isOov": false
+      },
+      {
+        "surface": "世界",
+        "dictionaryForm": "世界",
+        "reading": "セカイ",
+        "normalizedForm": "世界",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 6,
+        "endExclusive": 8,
+        "isOov": false
+      },
+      {
+        "surface": "！",
+        "dictionaryForm": "!",
+        "reading": "!",
+        "normalizedForm": "!",
+        "partOfSpeech": [
+          "補助記号",
+          "句点",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 8,
+        "endExclusive": 9,
+        "isOov": false
+      }
+    ]
+  },
+  {
+    "text": "猫猫猫。",
+    "tokens": [
+      {
+        "surface": "猫",
+        "dictionaryForm": "猫",
+        "reading": "ネコ",
+        "normalizedForm": "猫",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 0,
+        "endExclusive": 1,
+        "isOov": false
+      },
+      {
+        "surface": "猫",
+        "dictionaryForm": "猫",
+        "reading": "ネコ",
+        "normalizedForm": "猫",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 1,
+        "endExclusive": 2,
+        "isOov": false
+      },
+      {
+        "surface": "猫",
+        "dictionaryForm": "猫",
+        "reading": "ネコ",
+        "normalizedForm": "猫",
+        "partOfSpeech": [
+          "名詞",
+          "普通名詞",
+          "一般",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 2,
+        "endExclusive": 3,
+        "isOov": false
+      },
+      {
+        "surface": "。",
+        "dictionaryForm": "。",
+        "reading": "。",
+        "normalizedForm": "。",
+        "partOfSpeech": [
+          "補助記号",
+          "句点",
+          "*",
+          "*",
+          "*",
+          "*"
+        ],
+        "start": 3,
+        "endExclusive": 4,
+        "isOov": false
+      }
+    ]
+  }
+]

@@ -1,0 +1,25 @@
+{
+  "engine": {
+    "name": "sudachi.rs",
+    "version": "0.7.0",
+    "revision": "5de0410b6edfd428fc510cc9763440772e9619d5",
+    "repository": "https://github.com/WorksApplications/sudachi.rs",
+    "upstreamRepository": "https://github.com/WorksApplications/sudachi.rs",
+    "reason": "Upstream v0.7.0 with local auditable patch for WASM (PR #313) and Android no-DSO plugin loading"
+  },
+  "dictionary": {
+    "name": "SudachiDict core",
+    "version": "20261015",
+    "revision": "830bf9e1313f6f75235ba87ee041e144dbcad8c1",
+    "artifact": "sudachidict_core-20261015-py3-none-any.whl",
+    "url": "https://github.com/WorksApplications/SudachiDict/releases/download/v20261015/sudachidict_core-20261015-py3-none-any.whl",
+    "sha256": "6d7774b518e64c88a0578975d569590b3dae3b3c834f166486aa611879ee9d98",
+    "compressedBytes": 76937301,
+    "rawSha256": "e815659f6ad6f6118725103d47d317d660276ff3a15f668f8fc123ec3c4e6646",
+    "rawBytes": 202236003,
+    "license": "Apache-2.0"
+  },
+  "splitMode": "B",
+  "offsetConvention": "UTF-16 code-unit offsets",
+  "redistribution": "Sudachi.rs and SudachiDict are Apache-2.0; retain upstream notices when redistributing binaries or dictionary data."
+}

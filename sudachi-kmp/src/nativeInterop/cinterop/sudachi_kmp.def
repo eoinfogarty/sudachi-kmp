@@ -1,0 +1,3 @@
+headers = sudachi_kmp.h
+headerFilter = sudachi_kmp.h
+package = ie.redstar.sudachi.internal.cinterop

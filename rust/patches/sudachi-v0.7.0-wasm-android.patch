@@ -1,0 +1,193 @@
+diff --git a/sudachi/src/dic.rs b/sudachi/src/dic.rs
+index 05cd569..2f3d057 100644
+--- a/sudachi/src/dic.rs
++++ b/sudachi/src/dic.rs
+@@ -15,6 +15,7 @@
+  */
+ 
+ pub mod binary_loader;
++#[cfg(not(target_family = "wasm"))]
+ pub mod build;
+ pub mod category_type;
+ pub mod character_category;
+diff --git a/sudachi/src/error.rs b/sudachi/src/error.rs
+index 75715ea..06655e0 100644
+--- a/sudachi/src/error.rs
++++ b/sudachi/src/error.rs
+@@ -18,6 +18,7 @@ use std::fmt::Debug;
+ use thiserror::Error;
+ 
+ use crate::config::ConfigError;
++#[cfg(not(target_family = "wasm"))]
+ use crate::dic::build::error::DicBuildError;
+ use crate::dic::character_category::Error as CharacterCategoryError;
+ use crate::dic::description::DescriptionError;
+@@ -119,6 +120,7 @@ pub enum SudachiError {
+     #[error("Input is too long, it can't be more than {1} bytes, was {0}")]
+     InputTooLong(usize, usize),
+ 
++    #[cfg(not(target_family = "wasm"))]
+     #[error(transparent)]
+     DictionaryCompilationError(#[from] DicBuildError),
+ 
+diff --git a/sudachi/src/plugin.rs b/sudachi/src/plugin.rs
+index 74cbb81..e477a3f 100644
+--- a/sudachi/src/plugin.rs
++++ b/sudachi/src/plugin.rs
+@@ -14,6 +14,7 @@
+  * limitations under the License.
+  */
+ 
++#[cfg(not(target_family = "wasm"))]
+ use libloading::Error as LLError;
+ use thiserror::Error;
+ 
+@@ -40,6 +41,7 @@ pub enum PluginError {
+     #[error("IO Error: {0}")]
+     Io(#[from] std::io::Error),
+ 
++    #[cfg(not(target_family = "wasm"))]
+     #[error("Libloading Error: {message} ; {source}")]
+     Libloading { source: LLError, message: String },
+ 
+@@ -53,6 +55,7 @@ pub enum PluginError {
+     InvalidDataFormatWithLine { line: usize, message: String },
+ }
+ 
++#[cfg(not(target_family = "wasm"))]
+ impl From<LLError> for PluginError {
+     fn from(e: LLError) -> Self {
+         PluginError::Libloading {
+diff --git a/sudachi/src/plugin/loader.rs b/sudachi/src/plugin/loader.rs
+index be5ddbb..9930656 100644
+--- a/sudachi/src/plugin/loader.rs
++++ b/sudachi/src/plugin/loader.rs
+@@ -14,17 +14,20 @@
+  *  limitations under the License.
+  */
+ 
++#[cfg(not(target_family = "wasm"))]
+ use libloading::{Library, Symbol};
+ use serde_json::Value;
+ 
+ use crate::config::{Config, ConfigError};
+ use crate::dic::grammar::Grammar;
+ use crate::error::{SudachiError, SudachiResult};
++#[cfg(not(target_family = "wasm"))]
+ use crate::plugin::PluginError;
+ 
+ /// Holds loaded plugins, whether they are bundled
+ /// or loaded from DSOs
+ pub struct PluginContainer<T: PluginCategory + ?Sized> {
++    #[cfg(not(target_family = "wasm"))]
+     libraries: Vec<Library>,
+     plugins: Vec<<T as PluginCategory>::BoxType>,
+ }
+@@ -41,6 +44,7 @@ impl<T: PluginCategory + ?Sized> PluginContainer<T> {
+ impl<T: PluginCategory + ?Sized> Drop for PluginContainer<T> {
+     fn drop(&mut self) {
+         self.plugins.clear();
++        #[cfg(not(target_family = "wasm"))]
+         self.libraries.clear();
+     }
+ }
+@@ -48,6 +52,7 @@ impl<T: PluginCategory + ?Sized> Drop for PluginContainer<T> {
+ struct PluginLoader<'a, 'b, T: PluginCategory + ?Sized> {
+     cfg: &'a Config,
+     grammar: &'a mut Grammar<'b>,
++    #[cfg(not(target_family = "wasm"))]
+     libraries: Vec<Library>,
+     plugins: Vec<<T as PluginCategory>::BoxType>,
+ }
+@@ -71,9 +76,10 @@ fn make_system_specific_name(s: &str) -> Option<String> {
+     target_os = "ios",
+     target_os = "tvos",
+     target_os = "watchos",
+-    target_os = "visionos"
++    target_os = "visionos",
++    target_os = "android"
+ ))]
+-// Apple embedded platforms do not support dynamic library loading (DSO plugins)
++// Embedded and mobile platforms do not support dynamic library loading (DSO plugins)
+ // due to platform security restrictions. Returning None here
+ // effectively disables loading plugins from DSOs, while still allowing
+ // plugins bundled with the application/binary to work as expected.
+@@ -81,6 +87,7 @@ fn make_system_specific_name(_s: &str) -> Option<String> {
+     None
+ }
+ 
++#[cfg(not(target_family = "wasm"))]
+ fn system_specific_name(s: &str) -> Option<String> {
+     if s.contains('.') {
+         None
+@@ -103,6 +110,7 @@ impl<'a, 'b, T: PluginCategory + ?Sized> PluginLoader<'a, 'b, T> {
+         PluginLoader {
+             cfg: config,
+             grammar,
++            #[cfg(not(target_family = "wasm"))]
+             libraries: Vec::new(),
+             plugins: Vec::new(),
+         }
+@@ -119,6 +127,7 @@ impl<'a, 'b, T: PluginCategory + ?Sized> PluginLoader<'a, 'b, T> {
+ 
+     pub fn freeze(self) -> PluginContainer<T> {
+         PluginContainer {
++            #[cfg(not(target_family = "wasm"))]
+             libraries: self.libraries,
+             plugins: self.plugins,
+         }
+@@ -137,8 +146,15 @@ impl<'a, 'b, T: PluginCategory + ?Sized> PluginLoader<'a, 'b, T> {
+                 }
+             // Otherwise treat name as DSO
+             } else {
+-                let candidates = self.resolve_dso_names(name);
+-                self.load_plugin_from_dso(&candidates)?
++                #[cfg(not(target_family = "wasm"))]
++                {
++                    let candidates = self.resolve_dso_names(name);
++                    self.load_plugin_from_dso(&candidates)?
++                }
++                #[cfg(target_family = "wasm")]
++                return Err(SudachiError::ConfigError(ConfigError::InvalidFormat(
++                    format!("DSO plugin loading is not supported on WASM: {}", name),
++                )))
+             };
+ 
+         <T as PluginCategory>::do_setup(&mut plugin, plugin_cfg, self.cfg, self.grammar)
+@@ -147,6 +163,7 @@ impl<'a, 'b, T: PluginCategory + ?Sized> PluginLoader<'a, 'b, T> {
+         Ok(())
+     }
+ 
++    #[cfg(not(target_family = "wasm"))]
+     fn resolve_dso_names(&self, name: &str) -> Vec<String> {
+         let mut resolved = self.cfg.resolve_paths(name.to_owned());
+ 
+@@ -158,6 +175,7 @@ impl<'a, 'b, T: PluginCategory + ?Sized> PluginLoader<'a, 'b, T> {
+         resolved
+     }
+ 
++    #[cfg(not(target_family = "wasm"))]
+     fn try_load_library_from(candidates: &[String]) -> SudachiResult<(Library, &str)> {
+         if candidates.is_empty() {
+             return Err(SudachiError::PluginError(PluginError::InvalidDataFormat(
+@@ -178,6 +196,7 @@ impl<'a, 'b, T: PluginCategory + ?Sized> PluginLoader<'a, 'b, T> {
+         }))
+     }
+ 
++    #[cfg(not(target_family = "wasm"))]
+     fn load_plugin_from_dso(
+         &mut self,
+         candidates: &[String],
+diff --git a/sudachi/src/util/fxhash.rs b/sudachi/src/util/fxhash.rs
+index a93e18e..5dd1fab 100644
+--- a/sudachi/src/util/fxhash.rs
++++ b/sudachi/src/util/fxhash.rs
+@@ -57,6 +57,8 @@ const SEED32: u32 = 0x9e_37_79_b9;
+ 
+ #[cfg(target_pointer_width = "64")]
+ const SEED: usize = SEED64 as usize;
++#[cfg(target_pointer_width = "32")]
++const SEED: usize = SEED32 as usize;
+ 
+ trait HashWord {
+     fn hash_word(&mut self, _: Self);
