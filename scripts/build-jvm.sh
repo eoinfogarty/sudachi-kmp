@@ -236,7 +236,7 @@ elif [[ "$TARGET_PLATFORM" == "windows-x64" ]]; then
 
     "$MSVC_LINK" -DLL -nologo -OUT:"$WIN_OUT/$LIB_NAME" \
         "$WIN_OUT/jni_bridge.obj" "$STATIC_LIB" \
-        ws2_32.lib userenv.lib bcrypt.lib ntdll.lib advapi32.lib \
+        ws2_32.lib userenv.lib bcrypt.lib ntdll.lib advapi32.lib synchronization.lib \
         -EXPORT:sudachi_engine_new \
         -EXPORT:sudachi_engine_from_path \
         -EXPORT:sudachi_engine_analyze \
