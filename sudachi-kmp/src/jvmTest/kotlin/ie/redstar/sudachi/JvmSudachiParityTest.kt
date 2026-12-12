@@ -1,7 +1,6 @@
 package ie.redstar.sudachi
 
 import java.io.File
-import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -11,67 +10,38 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 class JvmSudachiParityTest {
-    @Serializable
-    private data class ReferenceCase(
-        val text: String,
-        val tokens: List<ReferenceToken>,
-    )
-
-    @Serializable
-    private data class ReferenceToken(
-        val surface: String,
-        val dictionaryForm: String,
-        val reading: String? = null,
-        val normalizedForm: String? = null,
-        val partOfSpeech: List<String>,
-        val start: Int,
-        val endExclusive: Int,
-        val isOov: Boolean,
-    )
-
-    private val json = Json { ignoreUnknownKeys = true }
-
     @Test
-    fun corpus30CasesMatchReferenceViaFromPathAndFromBytes() = runBlocking {
-        val dictPath = System.getProperty("sudachi.test.dictionary") ?: return@runBlocking
-        val corpusPath = System.getProperty("sudachi.test.corpus") ?: return@runBlocking
-        val reference = json.decodeFromString<List<ReferenceCase>>(File(corpusPath).readText())
-        assertEquals(30, reference.size, "Expected 30 reference corpus cases")
+    fun corpus30CasesMatchReferenceViaFromPathAndFromBytes() = runBlocking<Unit> {
+        val dictFile = requireTestFile("sudachi.test.dictionary")
+        val corpusFile = requireNotNull(javaClass.getResource("/sudachi-corpus-reference.json"))
+        val reference = decodeReferenceCorpus(corpusFile.readText())
 
-        SudachiAnalyzer.fromPath(dictPath).use { pathAnalyzer ->
-            pathAnalyzer.warmUp()
-            assertEquals(emptyList(), pathAnalyzer.analyze(""))
-            verifyReferenceCorpus(pathAnalyzer, reference)
-        }
+        assertAnalyzerContract(SudachiAnalyzer.fromPath(dictFile.absolutePath), reference)
 
-        val dictBytes = File(dictPath).readBytes()
+        val dictBytes = dictFile.readBytes()
         SudachiAnalyzer.fromBytes(dictBytes).use { bytesAnalyzer ->
-            verifyReferenceCorpus(bytesAnalyzer, reference)
+            assertReferenceCorpus(bytesAnalyzer, reference)
         }
     }
 
     @Test
-    fun splitModesProduceValidDistinctSegmentations() = runBlocking {
-        val dictPath = System.getProperty("sudachi.test.dictionary") ?: return@runBlocking
-        SudachiAnalyzer.fromPath(dictPath).use { analyzer ->
-            val text = "国家公務員"
-            val modeA = analyzer.analyze(text, SplitMode.A).map { it.surface }
-            val modeB = analyzer.analyze(text, SplitMode.B).map { it.surface }
-            val modeC = analyzer.analyze(text, SplitMode.C).map { it.surface }
-            assertEquals(listOf("国家", "公務", "員"), modeA)
-            assertEquals(listOf("国家", "公務員"), modeB)
-            assertEquals(listOf("国家公務員"), modeC)
+    fun oversizedInputThrowsSudachiExceptionAndAnalyzerRemainsUsable() = runBlocking<Unit> {
+        val dictFile = requireTestFile("sudachi.test.dictionary")
+        SudachiAnalyzer.fromPath(dictFile.absolutePath).use { analyzer ->
+            assertFailsWith<SudachiException> {
+                analyzer.analyze("猫".repeat(60_000))
+            }
+            val next = analyzer.analyze("猫")
+            assertEquals("猫", next.single().surface)
         }
     }
 
     @Test
-    fun concurrentAnalyzeAndCloseAreThreadSafe() = runBlocking {
-        val dictPath = System.getProperty("sudachi.test.dictionary") ?: return@runBlocking
-        val analyzer = SudachiAnalyzer.fromPath(dictPath)
+    fun concurrentAnalyzeAndCloseAreThreadSafe() = runBlocking<Unit> {
+        val dictFile = requireTestFile("sudachi.test.dictionary")
+        val analyzer = SudachiAnalyzer.fromPath(dictFile.absolutePath)
         val completedBeforeClose = AtomicInteger(0)
 
         val jobs = (0 until 8).map { worker ->
@@ -113,47 +83,12 @@ class JvmSudachiParityTest {
         }
     }
 
-    private suspend fun verifyReferenceCorpus(
-        analyzer: SudachiAnalyzer,
-        reference: List<ReferenceCase>,
-    ) {
-        val digest = MessageDigest.getInstance("SHA-256")
-        for (testCase in reference) {
-            val actual = analyzer.analyze(testCase.text, SplitMode.B)
-            assertEquals(
-                testCase.tokens.size,
-                actual.size,
-                "Token count mismatch for '${testCase.text}'",
-            )
-            testCase.tokens.zip(actual).forEach { (expected, got) ->
-                assertEquals(expected.surface, got.surface)
-                assertEquals(expected.dictionaryForm, got.dictionaryForm)
-                assertEquals(expected.reading, got.reading)
-                assertEquals(expected.normalizedForm, got.normalizedForm)
-                assertEquals(expected.partOfSpeech, got.partOfSpeech)
-                assertEquals(expected.start, got.start)
-                assertEquals(expected.endExclusive, got.endExclusive)
-                assertEquals(expected.isOov, got.isOov)
-                assertEquals(got.surface, testCase.text.substring(got.start, got.endExclusive))
-            }
-            val line = actual.joinToString("|") {
-                "${it.surface}:${it.dictionaryForm}:${it.reading}:${it.start}..${it.endExclusive}:${it.isOov}"
-            }
-            digest.update(line.encodeToByteArray())
+    private fun requireTestFile(property: String): File {
+        val path = requireNotNull(System.getProperty(property)?.takeIf { it.isNotBlank() }) {
+            "Missing required test system property '$property'"
         }
-        val actualDigest = digest.digest().joinToString("") { "%02x".format(it) }
-        val expectedDigest = computeExpectedDigest(reference)
-        assertEquals(expectedDigest, actualDigest)
-    }
-
-    private fun computeExpectedDigest(reference: List<ReferenceCase>): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        for (testCase in reference) {
-            val line = testCase.tokens.joinToString("|") {
-                "${it.surface}:${it.dictionaryForm}:${it.reading}:${it.start}..${it.endExclusive}:${it.isOov}"
-            }
-            digest.update(line.encodeToByteArray())
-        }
-        return digest.digest().joinToString("") { "%02x".format(it) }
+        val file = File(path)
+        require(file.isFile) { "Test fixture file for '$property' does not exist: ${file.absolutePath}" }
+        return file
     }
 }

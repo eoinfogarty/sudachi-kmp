@@ -6,6 +6,7 @@ import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
@@ -21,7 +22,7 @@ import javax.inject.Inject
 private const val SUDACHI_RS_REPO = "https://github.com/WorksApplications/sudachi.rs.git"
 private const val SUDACHI_RS_REV = "5de0410b6edfd428fc510cc9763440772e9619d5"
 
-internal object SudachiRustSupport {
+object SudachiRustSupport {
     data class JvmTargetSpec(
         val platformKey: String,
         val rustTriple: String,
@@ -36,18 +37,23 @@ internal object SudachiRustSupport {
         "windows-x64" to JvmTargetSpec("windows-x64", "x86_64-pc-windows-msvc", "sudachi_kmp.dll"),
     )
 
-    fun detectHostJvmPlatform(): String {
+    fun detectHostJvmPlatformOrNull(): String? {
         val os = System.getProperty("os.name", "").lowercase(Locale.ROOT)
         val arch = System.getProperty("os.arch", "").lowercase(Locale.ROOT)
         val isArm64 = arch == "aarch64" || arch == "arm64"
         val isX64 = arch == "x86_64" || arch == "amd64"
         return when {
-            os.contains("mac") || os.contains("darwin") -> if (isArm64) "macos-arm64" else "macos-x64"
-            os.contains("linux") -> if (isX64) "linux-x64" else "linux-arm64"
-            os.contains("win") -> "windows-x64"
-            else -> throw GradleException("Unsupported host OS/arch: $os / $arch")
+            os.contains("mac") || os.contains("darwin") -> if (isArm64) "macos-arm64" else if (isX64) "macos-x64" else null
+            os.contains("linux") -> if (isX64) "linux-x64" else if (isArm64) "linux-arm64" else null
+            os.contains("win") -> if (isX64) "windows-x64" else null
+            else -> null
         }
     }
+
+    fun detectHostJvmPlatform(): String = detectHostJvmPlatformOrNull()
+        ?: throw GradleException(
+            "Unsupported host OS/arch: ${System.getProperty("os.name", "")} / ${System.getProperty("os.arch", "")}",
+        )
 
     fun ensureRustTarget(execOps: ExecOperations, triple: String, workingDir: File) {
         if (isCommandAvailable("rustup")) {
@@ -70,12 +76,12 @@ internal object SudachiRustSupport {
         return forkDir
     }
 
-    fun stageCrate(rustDir: File, stagingParent: File): File {
+    fun stageCrate(cargoToml: File, cargoLock: File, rustSrcDir: File, stagingParent: File): File {
         stagingParent.mkdirs()
         val crateDir = Files.createTempDirectory(stagingParent.toPath(), "rust.").toFile()
-        File(rustDir, "Cargo.toml").copyTo(File(crateDir, "Cargo.toml"), overwrite = true)
-        File(rustDir, "Cargo.lock").copyTo(File(crateDir, "Cargo.lock"), overwrite = true)
-        File(rustDir, "src").copyRecursively(File(crateDir, "src"), overwrite = true)
+        cargoToml.copyTo(File(crateDir, "Cargo.toml"), overwrite = true)
+        cargoLock.copyTo(File(crateDir, "Cargo.lock"), overwrite = true)
+        rustSrcDir.copyRecursively(File(crateDir, "src"), overwrite = true)
         return crateDir
     }
 
@@ -119,9 +125,20 @@ internal object SudachiRustSupport {
 abstract class BuildSudachiJvmTask @Inject constructor(
     private val execOps: ExecOperations,
 ) : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val cargoToml: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val cargoLock: RegularFileProperty
+
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val rustDir: DirectoryProperty
+    abstract val rustSrcDir: DirectoryProperty
+
+    @get:Internal
+    abstract val cargoTargetDir: DirectoryProperty
 
     @get:Input
     @get:Optional
@@ -136,29 +153,35 @@ abstract class BuildSudachiJvmTask @Inject constructor(
             ?: SudachiRustSupport.detectHostJvmPlatform()
         val spec = SudachiRustSupport.jvmTargets[platform]
             ?: throw GradleException("Unsupported JVM target platform: $platform")
-        val rust = rustDir.get().asFile
+        val manifest = cargoToml.get().asFile
+        val rust = manifest.parentFile
+        val targetDir = cargoTargetDir.get().asFile
         SudachiRustSupport.ensureRustTarget(execOps, spec.rustTriple, rust)
         SudachiRustSupport.exec(
             execOps,
             rust,
             listOf(
                 "cargo",
-                "build",
+                "rustc",
+                "--crate-type",
+                "cdylib",
                 "--manifest-path",
-                File(rust, "Cargo.toml").absolutePath,
+                manifest.absolutePath,
+                "--target-dir",
+                targetDir.absolutePath,
                 "--locked",
                 "--release",
                 "--target",
                 spec.rustTriple,
             ),
         )
-        val builtLib = File(rust, "target/${spec.rustTriple}/release/${spec.libraryFileName}")
+        val builtLib = File(targetDir, "${spec.rustTriple}/release/${spec.libraryFileName}")
         if (!builtLib.isFile) {
             throw GradleException("Cargo did not produce expected library: ${builtLib.absolutePath}")
         }
-        val targetDir = File(outputDir.get().asFile, spec.platformKey)
-        targetDir.mkdirs()
-        val outLib = File(targetDir, spec.libraryFileName)
+        val outDir = outputDir.get().asFile
+        outDir.mkdirs()
+        val outLib = File(outDir, spec.libraryFileName)
         builtLib.copyTo(outLib, overwrite = true)
         SudachiRustSupport.writeSha256(outLib)
     }
@@ -167,15 +190,26 @@ abstract class BuildSudachiJvmTask @Inject constructor(
 abstract class BuildSudachiAndroidTask @Inject constructor(
     private val execOps: ExecOperations,
 ) : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val cargoToml: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val cargoLock: RegularFileProperty
+
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val rustDir: DirectoryProperty
+    abstract val rustSrcDir: DirectoryProperty
+
+    @get:Internal
+    abstract val cargoTargetDir: DirectoryProperty
 
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val patchFile: RegularFileProperty
 
-    @get:OutputDirectory
+    @get:Internal
     abstract val workDir: DirectoryProperty
 
     @get:OutputDirectory
@@ -183,7 +217,9 @@ abstract class BuildSudachiAndroidTask @Inject constructor(
 
     @TaskAction
     fun build() {
-        val rust = rustDir.get().asFile
+        val manifest = cargoToml.get().asFile
+        val rust = manifest.parentFile
+        val targetDir = cargoTargetDir.get().asFile
         val work = workDir.get().asFile
         val out = outputDir.get().asFile
         val toolchainBin = resolveNdkLlvmBin()
@@ -199,7 +235,12 @@ abstract class BuildSudachiAndroidTask @Inject constructor(
         abis.forEach { (_, triple, _) -> SudachiRustSupport.ensureRustTarget(execOps, triple, rust) }
 
         val forkDir = SudachiRustSupport.preparePatchedSudachiRepo(execOps, work, patchFile.get().asFile)
-        val crateDir = SudachiRustSupport.stageCrate(rust, work)
+        val crateDir = SudachiRustSupport.stageCrate(
+            manifest,
+            cargoLock.get().asFile,
+            rustSrcDir.get().asFile,
+            work,
+        )
         val patchPath = File(forkDir, "sudachi").absolutePath.replace('\\', '/')
         val arPath = File(toolchainBin, arName).absolutePath
 
@@ -220,11 +261,13 @@ abstract class BuildSudachiAndroidTask @Inject constructor(
                     rust,
                     listOf(
                         "cargo",
-                        "build",
+                        "rustc",
+                        "--crate-type",
+                        "cdylib",
                         "--manifest-path",
                         File(crateDir, "Cargo.toml").absolutePath,
                         "--target-dir",
-                        File(rust, "target").absolutePath,
+                        targetDir.absolutePath,
                         "--release",
                         "--target",
                         triple,
@@ -233,7 +276,7 @@ abstract class BuildSudachiAndroidTask @Inject constructor(
                     ),
                     env,
                 )
-                val builtSo = File(rust, "target/$triple/release/libsudachi_kmp.so")
+                val builtSo = File(targetDir, "$triple/release/libsudachi_kmp.so")
                 if (!builtSo.isFile) {
                     throw GradleException("Missing Android .so at ${builtSo.absolutePath}")
                 }
@@ -274,9 +317,20 @@ abstract class BuildSudachiAndroidTask @Inject constructor(
 abstract class BuildSudachiIosTask @Inject constructor(
     private val execOps: ExecOperations,
 ) : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val cargoToml: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val cargoLock: RegularFileProperty
+
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val rustDir: DirectoryProperty
+    abstract val rustSrcDir: DirectoryProperty
+
+    @get:Internal
+    abstract val cargoTargetDir: DirectoryProperty
 
     @get:Input
     abstract val requestedTarget: Property<String>
@@ -290,56 +344,66 @@ abstract class BuildSudachiIosTask @Inject constructor(
         if (!os.contains("mac") && !os.contains("darwin")) {
             throw GradleException("iOS builds require macOS and Xcode")
         }
-        val rust = rustDir.get().asFile
+        val manifest = cargoToml.get().asFile
+        val rust = manifest.parentFile
+        val targetDir = cargoTargetDir.get().asFile
         val out = outputDir.get().asFile
-        val targets = when (requestedTarget.get()) {
-            "ios-arm64" -> listOf("ios-arm64" to "aarch64-apple-ios")
-            "ios-simulator-arm64" -> listOf("ios-simulator-arm64" to "aarch64-apple-ios-sim")
-            "all" -> listOf(
-                "ios-arm64" to "aarch64-apple-ios",
-                "ios-simulator-arm64" to "aarch64-apple-ios-sim",
-            )
+        val triple = when (requestedTarget.get()) {
+            "ios-arm64" -> "aarch64-apple-ios"
+            "ios-simulator-arm64" -> "aarch64-apple-ios-sim"
             else -> throw GradleException("Unsupported iOS target: ${requestedTarget.get()}")
         }
-        for ((name, triple) in targets) {
-            SudachiRustSupport.ensureRustTarget(execOps, triple, rust)
-            SudachiRustSupport.exec(
-                execOps,
-                rust,
-                listOf(
-                    "cargo",
-                    "build",
-                    "--manifest-path",
-                    File(rust, "Cargo.toml").absolutePath,
-                    "--locked",
-                    "--release",
-                    "--target",
-                    triple,
-                ),
-            )
-            val builtArchive = File(rust, "target/$triple/release/libsudachi_kmp.a")
-            if (!builtArchive.isFile) {
-                throw GradleException("Missing iOS static archive: ${builtArchive.absolutePath}")
-            }
-            val destDir = File(out, name)
-            destDir.mkdirs()
-            builtArchive.copyTo(File(destDir, "libsudachi_kmp.a"), overwrite = true)
+        SudachiRustSupport.ensureRustTarget(execOps, triple, rust)
+        SudachiRustSupport.exec(
+            execOps,
+            rust,
+            listOf(
+                "cargo",
+                "rustc",
+                "--crate-type",
+                "staticlib",
+                "--manifest-path",
+                manifest.absolutePath,
+                "--target-dir",
+                targetDir.absolutePath,
+                "--locked",
+                "--release",
+                "--target",
+                triple,
+            ),
+        )
+        val builtArchive = File(targetDir, "$triple/release/libsudachi_kmp.a")
+        if (!builtArchive.isFile) {
+            throw GradleException("Missing iOS static archive: ${builtArchive.absolutePath}")
         }
+        out.mkdirs()
+        builtArchive.copyTo(File(out, "libsudachi_kmp.a"), overwrite = true)
     }
 }
 
 abstract class BuildSudachiWasmTask @Inject constructor(
     private val execOps: ExecOperations,
 ) : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val cargoToml: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val cargoLock: RegularFileProperty
+
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val rustDir: DirectoryProperty
+    abstract val rustSrcDir: DirectoryProperty
+
+    @get:Internal
+    abstract val cargoTargetDir: DirectoryProperty
 
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val patchFile: RegularFileProperty
 
-    @get:OutputDirectory
+    @get:Internal
     abstract val workDir: DirectoryProperty
 
     @get:OutputDirectory
@@ -347,12 +411,19 @@ abstract class BuildSudachiWasmTask @Inject constructor(
 
     @TaskAction
     fun build() {
-        val rust = rustDir.get().asFile
+        val manifest = cargoToml.get().asFile
+        val rust = manifest.parentFile
+        val targetDir = cargoTargetDir.get().asFile
         val work = workDir.get().asFile
         val out = outputDir.get().asFile
         SudachiRustSupport.ensureRustTarget(execOps, "wasm32-unknown-unknown", rust)
         val forkDir = SudachiRustSupport.preparePatchedSudachiRepo(execOps, work, patchFile.get().asFile)
-        val crateDir = SudachiRustSupport.stageCrate(rust, work)
+        val crateDir = SudachiRustSupport.stageCrate(
+            manifest,
+            cargoLock.get().asFile,
+            rustSrcDir.get().asFile,
+            work,
+        )
         val patchPath = File(forkDir, "sudachi").absolutePath.replace('\\', '/')
         try {
             SudachiRustSupport.exec(
@@ -360,11 +431,13 @@ abstract class BuildSudachiWasmTask @Inject constructor(
                 rust,
                 listOf(
                     "cargo",
-                    "build",
+                    "rustc",
+                    "--crate-type",
+                    "cdylib",
                     "--manifest-path",
                     File(crateDir, "Cargo.toml").absolutePath,
                     "--target-dir",
-                    File(rust, "target").absolutePath,
+                    targetDir.absolutePath,
                     "--target",
                     "wasm32-unknown-unknown",
                     "--release",
@@ -372,7 +445,7 @@ abstract class BuildSudachiWasmTask @Inject constructor(
                     "patch.\"https://github.com/WorksApplications/sudachi.rs.git\".sudachi.path=\"$patchPath\"",
                 ),
             )
-            val wasmFile = File(rust, "target/wasm32-unknown-unknown/release/sudachi_kmp.wasm")
+            val wasmFile = File(targetDir, "wasm32-unknown-unknown/release/sudachi_kmp.wasm")
             if (!wasmFile.isFile) {
                 throw GradleException("Missing compiled WASM binary: ${wasmFile.absolutePath}")
             }

@@ -35,13 +35,11 @@ jobs:
 
       - name: Fetch dictionary and build all native targets
         run: |
-          ./gradlew fetchTestDictionary buildSudachiJvm -Psudachi.jvmTarget=macos-arm64 --no-configuration-cache
-          ./gradlew buildSudachiJvm -Psudachi.jvmTarget=macos-x64 --no-configuration-cache
-          ./gradlew buildSudachiIos buildSudachiAndroid buildSudachiWasm --no-configuration-cache
+          ./gradlew fetchTestDictionary :natives:macos-arm64:buildNative :natives:macos-x64:buildNative buildSudachiIos buildSudachiAndroid buildSudachiWasm --no-configuration-cache
 
       - name: Run quality checks, corpus parity, tests, and packaging verification
         run: |
-          ./gradlew verifyWasmReference detekt apiCheck \
+          ./gradlew detekt apiCheck \
             :sudachi-kmp:jvmTest \
             :sudachi-kmp:iosSimulatorArm64Test \
             :sudachi-kmp:testAndroidHostTest \
@@ -69,12 +67,29 @@ jobs:
 
       - name: Run quality checks, corpus parity, tests, and packaging verification
         run: |
-          ./gradlew verifyWasmReference detekt apiCheck \
+          ./gradlew detekt apiCheck \
             :sudachi-kmp:jvmTest \
             :sudachi-kmp:testAndroidHostTest \
             :sudachi-kmp:wasmJsBrowserTest \
             verifyPackaging \
+            :example:jvmRun \
+            :example:wasmJsBrowserDevelopmentExecutableDistribution \
+            :sudachi-kmp:publishKotlinMultiplatformPublicationToSmokeRepoRepository \
+            :sudachi-kmp:publishWasmJsPublicationToSmokeRepoRepository \
             --no-configuration-cache
+
+      - name: Bundle the production example from the staged Maven package
+        run: ./gradlew -Psudachi.testPublished :example:wasmJsBrowserDistribution --no-configuration-cache
+
+      - name: Enable emulator acceleration
+        run: sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+
+      - name: Run Android JNI and corpus tests on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          script: ./gradlew :sudachi-kmp:connectedAndroidDeviceTest --no-configuration-cache
 
   linux-arm64:
     name: Linux arm64 (JVM)

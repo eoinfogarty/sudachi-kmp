@@ -66,6 +66,21 @@ class JvmNativeLoaderTest {
             assertEquals(extracted, cachedAgain)
             assertEquals(1, hitCount[0])
 
+            // Truncated cache entry must be rejected and re-extracted atomically.
+            Files.write(extracted, byteArrayOf(payload[0]))
+            val repairedTruncated = SudachiNativeLoader.extractFromClasspathIfPresent(spec, loader, cacheDir)
+            assertEquals(extracted, repairedTruncated)
+            assertContentEquals(payload, Files.readAllBytes(repairedTruncated))
+            assertEquals(2, hitCount[0])
+
+            // Same-size corrupted cache entry must also be rejected and re-extracted atomically.
+            val tampered = payload.copyOf().also { it[0] = (it[0].toInt() xor 0xFF).toByte() }
+            Files.write(extracted, tampered)
+            val repairedCorrupt = SudachiNativeLoader.extractFromClasspathIfPresent(spec, loader, cacheDir)
+            assertEquals(extracted, repairedCorrupt)
+            assertContentEquals(payload, Files.readAllBytes(repairedCorrupt))
+            assertEquals(3, hitCount[0])
+
             val corruptLoader = object : ClassLoader(null) {
                 override fun getResourceAsStream(name: String): InputStream? = when (name) {
                     spec.resourcePath -> ByteArrayInputStream(payload)

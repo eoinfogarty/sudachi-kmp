@@ -3,6 +3,7 @@ package ie.redstar.sudachi.internal
 import ie.redstar.sudachi.SudachiException
 import ie.redstar.sudachi.SudachiMetadata
 import java.io.File
+import java.io.IOException
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -115,7 +116,7 @@ internal actual object SudachiNativeLoader {
 
         if (shaHint != null) {
             val cached = cacheTargetPath(cacheBaseDir, spec, shaHint)
-            if (Files.isRegularFile(cached) && Files.size(cached) > 0L) {
+            if (matchesSha256(cached, shaHint)) {
                 return cached
             }
         }
@@ -130,7 +131,7 @@ internal actual object SudachiNativeLoader {
         }
         val targetFile = cacheTargetPath(cacheBaseDir, spec, actualSha)
         Files.createDirectories(targetFile.parent)
-        if (Files.isRegularFile(targetFile) && Files.size(targetFile) == bytes.size.toLong()) {
+        if (matchesSha256(targetFile, actualSha)) {
             return targetFile
         }
         val tempFile = Files.createTempFile(targetFile.parent, spec.libraryFileName, ".tmp")
@@ -174,10 +175,35 @@ internal actual object SudachiNativeLoader {
         return cacheBaseDir.resolve(cacheKey).resolve(spec.platformKey).resolve(spec.libraryFileName)
     }
 
-    private fun sha256Hex(bytes: ByteArray): String {
-        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
-        return digest.joinToString("") { byte ->
-            ((byte.toInt() and 0xff) + 0x100).toString(16).substring(1)
+    private fun matchesSha256(path: Path, expectedSha: String): Boolean {
+        if (!Files.isRegularFile(path)) {
+            return false
+        }
+        return try {
+            sha256Hex(path).equals(expectedSha, ignoreCase = true)
+        } catch (_: IOException) {
+            false
         }
     }
+
+    private fun sha256Hex(path: Path): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val buffer = ByteArray(8 * 1024)
+        Files.newInputStream(path).use { input ->
+            while (true) {
+                val read = input.read(buffer)
+                if (read <= 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return toHex(digest.digest())
+    }
+
+    private fun sha256Hex(bytes: ByteArray): String =
+        toHex(MessageDigest.getInstance("SHA-256").digest(bytes))
+
+    private fun toHex(digest: ByteArray): String =
+        digest.joinToString("") { byte ->
+            ((byte.toInt() and 0xff) + 0x100).toString(16).substring(1)
+        }
 }

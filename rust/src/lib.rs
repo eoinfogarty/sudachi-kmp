@@ -1,17 +1,8 @@
-use std::rc::Rc;
-
 use serde::Serialize;
 use sudachi::analysis::stateless_tokenizer::StatelessTokenizer;
 use sudachi::analysis::{Mode, Tokenize};
 use sudachi::dic::dictionary::JapaneseDictionary;
 use sudachi::dic::DictionaryAccess;
-use wasm_bindgen::prelude::*;
-
-#[repr(C)]
-pub struct SudachiBuffer {
-    pub ptr: *mut u8,
-    pub len: usize,
-}
 
 #[derive(Serialize)]
 struct Morpheme {
@@ -53,72 +44,84 @@ fn dictionary_from_system_path(
     JapaneseDictionary::from_cfg_storage(&cfg, storage).ok()
 }
 
-/// Browser-local Sudachi tokenizer backed by an owned dictionary byte buffer.
-#[wasm_bindgen]
-pub struct SudachiTokenizer {
-    dictionary: Rc<JapaneseDictionary>,
-}
+#[cfg(target_arch = "wasm32")]
+mod wasm_bridge {
+    use std::rc::Rc;
 
-#[wasm_bindgen]
-impl SudachiTokenizer {
-    #[wasm_bindgen(constructor)]
-    pub fn new(dictionary: Vec<u8>) -> Result<SudachiTokenizer, JsValue> {
-        dictionary_from_system_bytes(dictionary)
-            .map(|dictionary| SudachiTokenizer {
-                dictionary: Rc::new(dictionary),
-            })
-            .map_err(|error| JsValue::from_str(&format!("Sudachi dictionary load failed: {error}")))
+    use sudachi::analysis::Mode;
+    use sudachi::dic::dictionary::JapaneseDictionary;
+    use wasm_bindgen::prelude::*;
+
+    use super::{analyze_json_impl, dictionary_from_system_bytes};
+
+    /// Browser-local Sudachi tokenizer backed by an owned dictionary byte buffer.
+    #[wasm_bindgen]
+    pub struct SudachiTokenizer {
+        dictionary: Rc<JapaneseDictionary>,
     }
 
-    #[wasm_bindgen(js_name = analyzeJson)]
-    pub fn analyze_json(&self, text: &str, mode: Option<String>) -> Result<String, JsValue> {
-        let split_mode = parse_mode_str(mode.as_deref());
-        analyze_json_impl(Rc::clone(&self.dictionary), text, split_mode)
-            .map_err(|error| JsValue::from_str(&error))
-    }
-}
+    #[wasm_bindgen]
+    impl SudachiTokenizer {
+        #[wasm_bindgen(constructor)]
+        pub fn new(dictionary: Vec<u8>) -> Result<SudachiTokenizer, JsValue> {
+            dictionary_from_system_bytes(dictionary)
+                .map(|dictionary| SudachiTokenizer {
+                    dictionary: Rc::new(dictionary),
+                })
+                .map_err(|error| JsValue::from_str(&format!("Sudachi dictionary load failed: {error}")))
+        }
 
-/// Streams dictionary chunks into a single pre-allocated WASM buffer.
-#[wasm_bindgen]
-pub struct SudachiDictionaryBuilder {
-    buf: Vec<u8>,
-}
-
-#[wasm_bindgen]
-impl SudachiDictionaryBuilder {
-    #[wasm_bindgen(constructor)]
-    pub fn new(capacity: usize) -> SudachiDictionaryBuilder {
-        SudachiDictionaryBuilder {
-            buf: Vec::with_capacity(capacity),
+        #[wasm_bindgen(js_name = analyzeJson)]
+        pub fn analyze_json(&self, text: &str, mode: Option<String>) -> Result<String, JsValue> {
+            let split_mode = parse_mode_str(mode.as_deref());
+            analyze_json_impl(Rc::clone(&self.dictionary), text, split_mode)
+                .map_err(|error| JsValue::from_str(&error))
         }
     }
 
-    #[wasm_bindgen(js_name = appendChunk)]
-    pub fn append_chunk(&mut self, chunk: &[u8]) {
-        self.buf.extend_from_slice(chunk);
+    /// Streams dictionary chunks into a single pre-allocated WASM buffer.
+    #[wasm_bindgen]
+    pub struct SudachiDictionaryBuilder {
+        buf: Vec<u8>,
     }
 
-    pub fn len(&self) -> usize {
-        self.buf.len()
+    #[wasm_bindgen]
+    impl SudachiDictionaryBuilder {
+        #[wasm_bindgen(constructor)]
+        pub fn new(capacity: usize) -> SudachiDictionaryBuilder {
+            SudachiDictionaryBuilder {
+                buf: Vec::with_capacity(capacity),
+            }
+        }
+
+        #[wasm_bindgen(js_name = appendChunk)]
+        pub fn append_chunk(&mut self, chunk: &[u8]) {
+            self.buf.extend_from_slice(chunk);
+        }
+
+        pub fn len(&self) -> usize {
+            self.buf.len()
+        }
+
+        pub fn build(self) -> Result<SudachiTokenizer, JsValue> {
+            dictionary_from_system_bytes(self.buf)
+                .map(|dictionary| SudachiTokenizer {
+                    dictionary: Rc::new(dictionary),
+                })
+                .map_err(|error| JsValue::from_str(&format!("Sudachi dictionary load failed: {error}")))
+        }
     }
 
-    pub fn build(self) -> Result<SudachiTokenizer, JsValue> {
-        dictionary_from_system_bytes(self.buf)
-            .map(|dictionary| SudachiTokenizer {
-                dictionary: Rc::new(dictionary),
-            })
-            .map_err(|error| JsValue::from_str(&format!("Sudachi dictionary load failed: {error}")))
+    fn parse_mode_str(mode: Option<&str>) -> Mode {
+        match mode {
+            Some("A") | Some("a") => Mode::A,
+            Some("C") | Some("c") => Mode::C,
+            _ => Mode::B,
+        }
     }
 }
 
-fn parse_mode_str(mode: Option<&str>) -> Mode {
-    match mode {
-        Some("A") | Some("a") => Mode::A,
-        Some("C") | Some("c") => Mode::C,
-        _ => Mode::B,
-    }
-}
-
+#[cfg(not(target_arch = "wasm32"))]
 fn parse_mode_byte(mode: u8) -> Mode {
     match mode {
         b'A' | b'a' | 0 => Mode::A,
@@ -175,89 +178,104 @@ fn non_empty(value: &str) -> Option<String> {
     (!value.is_empty()).then(|| value.to_string())
 }
 
-#[no_mangle]
-pub extern "C" fn sudachi_engine_new(
-    dictionary: *const u8,
-    dictionary_len: usize,
-) -> *mut JapaneseDictionary {
-    if dictionary.is_null() || dictionary_len == 0 {
-        return std::ptr::null_mut();
-    }
-    let bytes = unsafe { std::slice::from_raw_parts(dictionary, dictionary_len) }.to_vec();
-    match dictionary_from_system_bytes(bytes) {
-        Ok(dictionary) => Box::into_raw(Box::new(dictionary)),
-        Err(_) => std::ptr::null_mut(),
-    }
-}
+#[cfg(target_os = "ios")]
+mod c_abi {
+    use sudachi::dic::dictionary::JapaneseDictionary;
 
-#[cfg(not(target_arch = "wasm32"))]
-#[no_mangle]
-pub extern "C" fn sudachi_engine_from_path(
-    path: *const std::os::raw::c_char,
-) -> *mut JapaneseDictionary {
-    if path.is_null() {
-        return std::ptr::null_mut();
-    }
-    let c_str = unsafe { std::ffi::CStr::from_ptr(path) };
-    let Ok(path_str) = c_str.to_str() else {
-        return std::ptr::null_mut();
+    use super::{
+        analyze_json_impl, dictionary_from_system_bytes, dictionary_from_system_path,
+        parse_mode_byte,
     };
-    match dictionary_from_system_path(path_str) {
-        Some(dic) => Box::into_raw(Box::new(dic)),
-        None => std::ptr::null_mut(),
-    }
-}
 
-#[no_mangle]
-pub extern "C" fn sudachi_engine_analyze_mode(
-    engine: *mut JapaneseDictionary,
-    text: *const u8,
-    text_len: usize,
-    mode: u8,
-) -> SudachiBuffer {
-    if engine.is_null() || text.is_null() {
-        return SudachiBuffer {
-            ptr: std::ptr::null_mut(),
-            len: 0,
-        };
+    #[repr(C)]
+    pub struct SudachiBuffer {
+        pub ptr: *mut u8,
+        pub len: usize,
     }
-    let text = unsafe { std::slice::from_raw_parts(text, text_len) };
-    let Ok(text) = std::str::from_utf8(text) else {
-        return SudachiBuffer {
-            ptr: std::ptr::null_mut(),
-            len: 0,
-        };
-    };
-    let result = unsafe { analyze_json_impl(&*engine, text, parse_mode_byte(mode)) };
-    let Ok(result) = result else {
-        return SudachiBuffer {
-            ptr: std::ptr::null_mut(),
-            len: 0,
-        };
-    };
-    let bytes = result.into_bytes().into_boxed_slice();
-    let len = bytes.len();
-    SudachiBuffer {
-        ptr: Box::into_raw(bytes) as *mut u8,
-        len,
-    }
-}
 
-#[no_mangle]
-pub extern "C" fn sudachi_engine_free(engine: *mut JapaneseDictionary) {
-    if !engine.is_null() {
-        unsafe {
-            drop(Box::from_raw(engine));
+    #[no_mangle]
+    pub extern "C" fn sudachi_engine_new(
+        dictionary: *const u8,
+        dictionary_len: usize,
+    ) -> *mut JapaneseDictionary {
+        if dictionary.is_null() || dictionary_len == 0 {
+            return std::ptr::null_mut();
+        }
+        let bytes = unsafe { std::slice::from_raw_parts(dictionary, dictionary_len) }.to_vec();
+        match dictionary_from_system_bytes(bytes) {
+            Ok(dictionary) => Box::into_raw(Box::new(dictionary)),
+            Err(_) => std::ptr::null_mut(),
         }
     }
-}
 
-#[no_mangle]
-pub extern "C" fn sudachi_buffer_free(buffer: SudachiBuffer) {
-    if !buffer.ptr.is_null() {
-        let slice = std::ptr::slice_from_raw_parts_mut(buffer.ptr, buffer.len);
-        unsafe {
-            drop(Box::from_raw(slice));
+    #[no_mangle]
+    pub extern "C" fn sudachi_engine_from_path(
+        path: *const std::os::raw::c_char,
+    ) -> *mut JapaneseDictionary {
+        if path.is_null() {
+            return std::ptr::null_mut();
+        }
+        let c_str = unsafe { std::ffi::CStr::from_ptr(path) };
+        let Ok(path_str) = c_str.to_str() else {
+            return std::ptr::null_mut();
+        };
+        match dictionary_from_system_path(path_str) {
+            Some(dic) => Box::into_raw(Box::new(dic)),
+            None => std::ptr::null_mut(),
+        }
+    }
+
+    #[no_mangle]
+    pub extern "C" fn sudachi_engine_analyze_mode(
+        engine: *mut JapaneseDictionary,
+        text: *const u8,
+        text_len: usize,
+        mode: u8,
+    ) -> SudachiBuffer {
+        if engine.is_null() || text.is_null() {
+            return SudachiBuffer {
+                ptr: std::ptr::null_mut(),
+                len: 0,
+            };
+        }
+        let text = unsafe { std::slice::from_raw_parts(text, text_len) };
+        let Ok(text) = std::str::from_utf8(text) else {
+            return SudachiBuffer {
+                ptr: std::ptr::null_mut(),
+                len: 0,
+            };
+        };
+        let result = unsafe { analyze_json_impl(&*engine, text, parse_mode_byte(mode)) };
+        let Ok(result) = result else {
+            return SudachiBuffer {
+                ptr: std::ptr::null_mut(),
+                len: 0,
+            };
+        };
+        let bytes = result.into_bytes().into_boxed_slice();
+        let len = bytes.len();
+        SudachiBuffer {
+            ptr: Box::into_raw(bytes) as *mut u8,
+            len,
+        }
+    }
+
+    #[no_mangle]
+    pub extern "C" fn sudachi_engine_free(engine: *mut JapaneseDictionary) {
+        if !engine.is_null() {
+            unsafe {
+                drop(Box::from_raw(engine));
+            }
+        }
+    }
+
+    #[no_mangle]
+    pub extern "C" fn sudachi_buffer_free(buffer: SudachiBuffer) {
+        if !buffer.ptr.is_null() {
+            let slice = std::ptr::slice_from_raw_parts_mut(buffer.ptr, buffer.len);
+            unsafe {
+                drop(Box::from_raw(slice));
+            }
         }
     }
 }

@@ -3,20 +3,25 @@ import com.vanniktech.maven.publish.KotlinMultiplatform
 import com.vanniktech.maven.publish.SourcesJar
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
+import org.gradle.api.file.Directory
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
+import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
+import org.gradle.process.CommandLineArgumentProvider
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest
-import java.util.Locale
+import java.io.File
 import java.util.zip.ZipFile
 
 plugins {
@@ -62,6 +67,16 @@ abstract class StageAndroidJniLibsTask : DefaultTask() {
     }
 }
 
+abstract class SudachiTestFixtureArgs : CommandLineArgumentProvider {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val dictionaryFile: RegularFileProperty
+
+    override fun asArguments(): Iterable<String> = listOf(
+        "-Dsudachi.test.dictionary=${dictionaryFile.get().asFile.absolutePath}",
+    )
+}
+
 val usePrebuilt = providers.gradleProperty("sudachi.usePrebuilt")
     .map { it.toBoolean() }
     .getOrElse(false)
@@ -69,33 +84,23 @@ val requireNatives = providers.gradleProperty("sudachi.requireNatives")
     .map { it.toBoolean() }
     .getOrElse(false)
 
-fun detectHostJvmPlatform(): String? {
-    val os = System.getProperty("os.name", "").lowercase(Locale.ROOT)
-    val arch = System.getProperty("os.arch", "").lowercase(Locale.ROOT)
-    val isArm64 = arch == "aarch64" || arch == "arm64"
-    val isX64 = arch == "x86_64" || arch == "amd64"
-    return when {
-        os.contains("mac") || os.contains("darwin") -> if (isArm64) "macos-arm64" else if (isX64) "macos-x64" else null
-        os.contains("linux") -> if (isX64) "linux-x64" else if (isArm64) "linux-arm64" else null
-        os.contains("win") -> if (isX64) "windows-x64" else null
-        else -> null
-    }
-}
-
-val hostJvmPlatform = detectHostJvmPlatform()
+val hostJvmPlatform = SudachiRustSupport.detectHostJvmPlatformOrNull()
 val wasmBinaryOutput = layout.buildDirectory.dir("generated/sudachi/wasmBinaries")
+
+val wasmSourceDir: Provider<Directory> = if (usePrebuilt) {
+    rootProject.layout.buildDirectory.dir("sudachi-wasm")
+} else {
+    rootProject.tasks.named<BuildSudachiWasmTask>("buildSudachiWasm").flatMap { it.outputDir }
+}
 
 val prepareWasmBinaries = tasks.register<Sync>("prepareWasmBinaries") {
     group = "sudachi"
     description = "Stages compiled Sudachi WASM binaries into wasmJsMain resources."
-    if (!usePrebuilt) {
-        dependsOn(rootProject.tasks.named("buildSudachiWasm"))
-    }
-    val wasmOutDir = rootProject.layout.buildDirectory.dir("sudachi-wasm")
     val mustExist = requireNatives
+    val sourceDirectory = wasmSourceDir
     doFirst {
         if (mustExist) {
-            val wasmDir = wasmOutDir.get().asFile
+            val wasmDir = sourceDirectory.get().asFile
             listOf("sudachi_kmp_wasm.js", "sudachi_kmp_wasm_bg.wasm").forEach { fileName ->
                 val target = wasmDir.resolve(fileName)
                 if (!target.isFile) {
@@ -105,22 +110,29 @@ val prepareWasmBinaries = tasks.register<Sync>("prepareWasmBinaries") {
         }
     }
     into(wasmBinaryOutput.map { it.dir("ie/redstar/sudachi") })
-    from(wasmOutDir) {
+    from(wasmSourceDir) {
         include("sudachi_kmp_wasm.js", "sudachi_kmp_wasm_bg.wasm")
     }
 }
 
 val requireNativesFlag = requireNatives
+val androidSourceDir: Provider<Directory> = if (usePrebuilt) {
+    rootProject.layout.buildDirectory.dir("native/android")
+} else {
+    rootProject.tasks.named<BuildSudachiAndroidTask>("buildSudachiAndroid").flatMap { it.outputDir }
+}
+
 val prepareAndroidJniLibs = tasks.register<StageAndroidJniLibsTask>("prepareAndroidJniLibs") {
     group = "sudachi"
     description = "Stages Android JNI shared libraries for AAR packaging."
-    if (!usePrebuilt) {
-        dependsOn(rootProject.tasks.named("buildSudachiAndroid"))
-    }
-    sourceDir.set(rootProject.layout.buildDirectory.dir("native/android"))
+    sourceDir.set(androidSourceDir)
     requireNatives.set(requireNativesFlag)
     outputDir.set(layout.buildDirectory.dir("generated/sudachi/jniLibs"))
 }
+
+val fetchDictTask = rootProject.tasks.named<FetchTestDictionaryTask>("fetchTestDictionary")
+
+val testResources = rootProject.tasks.named("compressTestDictionary")
 
 kotlin {
     applyDefaultHierarchyTemplate()
@@ -147,6 +159,11 @@ kotlin {
             consumerKeepRules.files.add(file("consumer-rules.pro"))
         }
         withHostTest {}
+        withDeviceTestBuilder {
+            sourceSetTreeName = "test"
+        }.configure {
+            instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        }
     }
 
     val iosArm64Target = iosArm64()
@@ -169,8 +186,6 @@ kotlin {
         iosMain.get().dependsOn(nativeAndJvmMain)
 
         commonMain.dependencies {
-            implementation(libs.kotlin.stdlib)
-            implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.json)
         }
         commonTest.dependencies {
@@ -178,9 +193,6 @@ kotlin {
             implementation(libs.kotlinx.coroutines.test)
         }
         jvmTest.dependencies {
-            implementation(libs.kotlin.test)
-            implementation(libs.kotlinx.coroutines.test)
-            implementation(libs.kotlinx.serialization.json)
             if (hostJvmPlatform != null) {
                 implementation(project(":natives:$hostJvmPlatform"))
             }
@@ -189,17 +201,19 @@ kotlin {
             implementation(libs.junit)
             implementation(libs.kotlin.test)
         }
-        iosTest.dependencies {
-            implementation(libs.kotlin.test)
-            implementation(libs.kotlinx.coroutines.test)
-            implementation(libs.kotlinx.serialization.json)
+        getByName("androidDeviceTest") {
+            resources.srcDir(testResources)
+            dependencies {
+                implementation(libs.androidx.test.runner)
+                implementation(libs.junit)
+            }
         }
         wasmJsMain {
             resources.srcDir(wasmBinaryOutput)
+            dependencies { implementation(libs.kotlinx.coroutines.core) }
         }
-        wasmJsTest.dependencies {
-            implementation(libs.kotlin.test)
-            implementation(libs.kotlinx.coroutines.test)
+        wasmJsTest {
+            resources.srcDir(testResources)
         }
     }
 
@@ -208,13 +222,7 @@ kotlin {
         iosSimulatorArm64Target to "ios-simulator-arm64",
     ).forEach { (nativeTarget: KotlinNativeTarget, artifactName) ->
         val capTarget = nativeTarget.name.replaceFirstChar { it.uppercaseChar() }
-        val nativeBuild = tasks.register<BuildSudachiIosTask>("buildSudachi$capTarget") {
-            group = "sudachi"
-            rustDir.set(rootProject.layout.projectDirectory.dir("rust"))
-            requestedTarget.set(artifactName)
-            outputDir.set(rootProject.layout.buildDirectory.dir("native/ios"))
-            onlyIf { !usePrebuilt }
-        }
+        val rootBuildTask = rootProject.tasks.named("buildSudachi$capTarget")
         nativeTarget.compilations.getByName("main").cinterops.create("sudachi_kmp") {
             definitionFile.set(project.file("src/nativeInterop/cinterop/sudachi_kmp.def"))
             includeDirs(rootProject.file("rust"))
@@ -227,7 +235,7 @@ kotlin {
         }
         tasks.matching { it.name == "cinteropSudachi_kmp$capTarget" }.configureEach {
             if (!usePrebuilt) {
-                dependsOn(nativeBuild)
+                dependsOn(rootBuildTask)
             }
         }
     }
@@ -246,27 +254,32 @@ tasks.matching { it.name == "wasmJsProcessResources" }.configureEach {
     dependsOn(prepareWasmBinaries)
 }
 
-tasks.withType<Test>().configureEach {
-    val testDict = rootProject.file("build/test-dictionary/system.dic")
-    if (testDict.isFile && System.getProperty("sudachi.test.dictionary") == null) {
-        systemProperty("sudachi.test.dictionary", testDict.absolutePath)
+tasks.named<Test>("jvmTest") {
+    val explicitDictProp = providers.systemProperty("sudachi.test.dictionary")
+    val fixtureArgs = objects.newInstance<SudachiTestFixtureArgs>().apply {
+        if (explicitDictProp.isPresent) {
+            dictionaryFile.set(layout.file(explicitDictProp.map { File(it) }))
+        } else {
+            dictionaryFile.set(fetchDictTask.flatMap { it.outputFile })
+        }
     }
-    val corpusFile = rootProject.file("test-fixtures/sudachi-corpus-reference.json")
-    if (corpusFile.isFile) {
-        systemProperty("sudachi.test.corpus", corpusFile.absolutePath)
-    }
-    listOf("sudachi.test.dictionary", "sudachi.kmp.native.path").forEach { prop ->
-        System.getProperty(prop)?.let { systemProperty(prop, it) }
+    jvmArgumentProviders.add(fixtureArgs)
+    providers.systemProperty("sudachi.kmp.native.path").orNull?.let {
+        systemProperty("sudachi.kmp.native.path", it)
     }
 }
 
 tasks.withType<KotlinNativeSimulatorTest>().configureEach {
-    environment("SIMCTL_CHILD_SUDACHI_TEST_ROOT", rootProject.projectDir.absolutePath)
+    val dictionary = fetchDictTask.flatMap { it.outputFile }
+    val corpus = layout.projectDirectory.file("src/commonTest/resources/sudachi-corpus-reference.json")
+    inputs.files(dictionary, corpus).withPathSensitivity(PathSensitivity.NONE)
+    environment("SIMCTL_CHILD_SUDACHI_TEST_DICTIONARY", dictionary.get().asFile.absolutePath)
+    environment("SIMCTL_CHILD_SUDACHI_TEST_CORPUS", corpus.asFile.absolutePath)
 }
 
 detekt {
     toolVersion = libs.versions.detekt.get()
-    config.setFrom(files(rootProject.file("config/detekt/detekt.yml")))
+    config.setFrom(files(rootProject.file("gradle/detekt.yml")))
     buildUponDefaultConfig = true
     autoCorrect = false
     source.setFrom(
@@ -283,20 +296,29 @@ detekt {
             "src/iosTest/kotlin",
             "src/wasmJsTest/kotlin",
             "src/androidHostTest/kotlin",
+            "src/androidDeviceTest/kotlin",
         ),
     )
 }
 
 tasks.register("verifyCorePackaging") {
+    fun checkNoTestResources(zip: ZipFile) {
+        val fixtures = setOf("system.dic", "system.dic.gz", "sudachi-corpus-reference.json")
+        check(zip.entries().asSequence().none { it.name.substringAfterLast('/') in fixtures }) {
+            "Test data leaked into ${zip.name}"
+        }
+    }
+
     group = "verification"
     description = "Verifies Android AAR JNI/Proguard contents and Web WASM resources."
-    dependsOn("bundleAndroidMainAar", prepareWasmBinaries)
+    val wasm = tasks.named<Jar>("wasmJsJar").flatMap { it.archiveFile }
+    dependsOn("bundleAndroidMainAar", wasm)
     val aarFile = layout.buildDirectory.file("outputs/aar/sudachi-kmp.aar")
-    val staticWasmResources = project.file("src/wasmJsMain/resources/ie/redstar/sudachi")
     doLast {
         val aar = aarFile.get().asFile
         check(aar.isFile) { "Expected AAR at ${aar.absolutePath}" }
         ZipFile(aar).use { zip ->
+            checkNoTestResources(zip)
             listOf(
                 "jni/arm64-v8a/libsudachi_kmp.so",
                 "jni/x86_64/libsudachi_kmp.so",
@@ -306,11 +328,12 @@ tasks.register("verifyCorePackaging") {
                 check(zip.getEntry(entry) != null) { "Missing $entry in ${aar.name}" }
             }
         }
-        val wasmDir = wasmBinaryOutput.get().asFile.resolve("ie/redstar/sudachi")
-        listOf("sudachi_kmp_wasm.js", "sudachi_kmp_wasm_bg.wasm").forEach { name ->
-            check(wasmDir.resolve(name).isFile) { "Missing WASM binary resource: $name" }
+        ZipFile(wasm.get().asFile).use { zip ->
+            checkNoTestResources(zip)
+            listOf("worker.mjs", "sudachi_kmp_wasm.js", "sudachi_kmp_wasm_bg.wasm").forEach { name ->
+                check(zip.getEntry("ie/redstar/sudachi/$name") != null) { "Missing $name in WASM KLIB" }
+            }
         }
-        check(staticWasmResources.resolve("worker.mjs").isFile) { "Missing worker.mjs resource" }
     }
 }
 
@@ -334,5 +357,14 @@ mavenPublishing {
             "Kotlin Multiplatform Japanese morphological analyzer powered by Sudachi.rs " +
                 "(Android, JVM, iOS, Web/Wasm)",
         )
+    }
+}
+
+publishing {
+    repositories {
+        maven {
+            name = "smokeRepo"
+            url = rootProject.layout.buildDirectory.dir("smoke-maven-repo").get().asFile.toURI()
+        }
     }
 }
