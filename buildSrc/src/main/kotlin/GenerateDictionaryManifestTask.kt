@@ -24,22 +24,18 @@ abstract class GenerateDictionaryManifestTask : DefaultTask() {
         val dict = manifest["dictionary"] as Map<String, Any>
         val version = dict["version"].toString()
         val rawBytes = (dict["rawBytes"] as Number).toLong()
-        val rawSha256 = dict["rawSha256"].toString()
-        val compressedBytes = (dict["compressedBytes"] as Number).toLong()
 
         val outRoot = outputDir.get().asFile
         outRoot.deleteRecursively()
-        val targetFile = outRoot.resolve("ie/redstar/sudachi/playground/DictionaryManifest.kt")
+        val targetFile = outRoot.resolve("ie/redstar/sudachi/playground/sudachi/DictionaryManifest.kt")
         targetFile.parentFile.mkdirs()
         targetFile.writeText(
             """
-            |package ie.redstar.sudachi.playground
+            |package ie.redstar.sudachi.playground.sudachi
             |
             |object DictionaryManifest {
             |    const val VERSION: String = "$version"
             |    const val RAW_BYTES: Long = ${rawBytes}L
-            |    const val RAW_SHA256: String = "$rawSha256"
-            |    const val COMPRESSED_BYTES: Long = ${compressedBytes}L
             |    const val OPFS_CACHE_NAME: String = "sudachi-system-core-${'$'}VERSION.dic"
             |    const val ANDROID_FILE_NAME: String = "sudachi-system-core-${'$'}VERSION.dic"
             |}

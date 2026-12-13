@@ -47,6 +47,9 @@ kotlin {
             }
         }
         minSdk = 24
+        androidResources {
+            enable = true
+        }
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_17)
         }
@@ -96,6 +99,7 @@ kotlin {
                 implementation(libs.compose.foundation)
                 implementation(libs.compose.ui)
                 implementation(libs.compose.material3)
+                implementation(libs.compose.components.resources)
                 implementation(libs.compose.ui.tooling.preview)
                 implementation(libs.compose.material3.adaptive)
                 implementation(libs.androidx.lifecycle.viewmodel.compose)
@@ -111,7 +115,6 @@ kotlin {
             implementation(libs.compose.ui.tooling)
         }
         jvmMain.dependencies {
-            implementation(compose.desktop.currentOs)
             implementation(libs.kotlinx.coroutines.swing)
             SudachiRustSupport.detectHostJvmPlatformOrNull()?.let { host ->
                 runtimeOnly(project(":natives:$host"))
@@ -130,6 +133,11 @@ compose.desktop {
     application {
         mainClass = "ie.redstar.sudachi.playground.MainKt"
     }
+}
+
+compose.resources {
+    packageOfResClass = "ie.redstar.sudachi.playground.generated.resources"
+    generateResClass = always
 }
 
 val fetchDictTask = rootProject.tasks.named<FetchTestDictionaryTask>("fetchTestDictionary")

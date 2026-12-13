@@ -1,30 +1,24 @@
 package ie.redstar.sudachi.playground.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import ie.redstar.sudachi.playground.generated.resources.Res
+import ie.redstar.sudachi.playground.generated.resources.noto_sans_jp_regular
+import org.jetbrains.compose.resources.Font
 
-fun playgroundTypography(appFontFamily: FontFamily): Typography {
-    val base = Typography()
-    return Typography(
-        displayLarge = base.displayLarge.copy(fontFamily = appFontFamily),
-        displayMedium = base.displayMedium.copy(fontFamily = appFontFamily),
-        displaySmall = base.displaySmall.copy(fontFamily = appFontFamily),
-        headlineLarge = base.headlineLarge.copy(fontFamily = appFontFamily),
-        headlineMedium = base.headlineMedium.copy(fontFamily = appFontFamily),
-        headlineSmall = base.headlineSmall.copy(fontFamily = appFontFamily, fontWeight = FontWeight.SemiBold),
-        titleLarge = base.titleLarge.copy(fontFamily = appFontFamily, fontWeight = FontWeight.SemiBold),
-        titleMedium = base.titleMedium.copy(fontFamily = appFontFamily, fontWeight = FontWeight.Medium),
-        titleSmall = base.titleSmall.copy(fontFamily = appFontFamily, fontWeight = FontWeight.Medium),
-        bodyLarge = base.bodyLarge.copy(fontFamily = appFontFamily),
-        bodyMedium = base.bodyMedium.copy(fontFamily = appFontFamily),
-        bodySmall = base.bodySmall.copy(fontFamily = appFontFamily),
-        labelLarge = base.labelLarge.copy(fontFamily = appFontFamily),
-        labelMedium = base.labelMedium.copy(fontFamily = appFontFamily),
-        labelSmall = base.labelSmall.copy(fontFamily = appFontFamily),
+@Composable
+fun playgroundTypography(): Typography {
+    val base = Typography(fontFamily = FontFamily(Font(Res.font.noto_sans_jp_regular)))
+    return base.copy(
+        headlineSmall = base.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
+        titleLarge = base.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+        titleMedium = base.titleMedium.copy(fontWeight = FontWeight.Medium),
+        titleSmall = base.titleSmall.copy(fontWeight = FontWeight.Medium),
     )
 }
 
