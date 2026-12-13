@@ -186,7 +186,7 @@ jobs:
       - name: Bundle the production example from the staged Maven package
         run: |
           ./gradlew -PVERSION_NAME="${{ steps.version.outputs.value }}" -Psudachi.usePrebuilt=true \
-            -Psudachi.testPublished :example:wasmJsBrowserDistribution --no-configuration-cache
+            -Psudachi.testPublished :example:composeApp:wasmJsBrowserDistribution --no-configuration-cache
 
       - name: Publish all artifacts to Maven Central
         env:

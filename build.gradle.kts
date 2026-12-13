@@ -7,8 +7,12 @@ import java.util.zip.ZipFile
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform) apply false
+    alias(libs.plugins.kotlin.jvm) apply false
     alias(libs.plugins.kotlin.serialization) apply false
+    alias(libs.plugins.kotlin.compose) apply false
+    alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.kotlin.multiplatform.library) apply false
+    alias(libs.plugins.compose.multiplatform) apply false
     alias(libs.plugins.detekt) apply false
     alias(libs.plugins.dokka) apply false
     alias(libs.plugins.vanniktech.maven.publish) apply false
@@ -23,14 +27,20 @@ apiValidation {
         "linux-arm64",
         "windows-x64",
         "all",
-        "example",
+        "cli",
+        "composeApp",
+        "androidApp",
     )
 }
 
 // Kotlin's generated Yarn workspace changes when the example uses the staged KLIB.
 tasks.matching { it.name == "wasmRootPackageJson" }.configureEach {
-    inputs.property("exampleVersion", providers.gradleProperty("sudachi.testPublished")
-        .flatMap { providers.gradleProperty("VERSION_NAME") }.orElse("local"))
+    inputs.property(
+        "exampleVersion",
+        providers.gradleProperty("sudachi.publishedVersion")
+            .orElse(providers.gradleProperty("sudachi.testPublished").flatMap { providers.gradleProperty("VERSION_NAME") })
+            .orElse("local"),
+    )
 }
 
 val usePrebuilt = providers.gradleProperty("sudachi.usePrebuilt")

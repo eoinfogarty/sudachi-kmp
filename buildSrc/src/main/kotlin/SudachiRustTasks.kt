@@ -105,15 +105,33 @@ object SudachiRustSupport {
         command: List<String>,
         extraEnv: Map<String, String> = emptyMap(),
     ) {
+        val mergedEnv = buildMap {
+            if (!extraEnv.containsKey("PATH")) {
+                put("PATH", augmentedPath())
+            }
+            putAll(extraEnv)
+        }
         execOps.exec {
             this.workingDir = workingDir
             commandLine(command)
-            environment(extraEnv)
+            environment(mergedEnv)
+        }
+    }
+
+    private fun augmentedPath(): String {
+        val currentPath = System.getenv("PATH").orEmpty()
+        val cargoBin = File(System.getProperty("user.home"), ".cargo/bin")
+        val pathEntries = currentPath.split(File.pathSeparatorChar).filter { it.isNotEmpty() }
+        return if (cargoBin.isDirectory && cargoBin.absolutePath !in pathEntries) {
+            (listOf(cargoBin.absolutePath) + pathEntries).joinToString(File.pathSeparator)
+        } else {
+            currentPath
         }
     }
 
     private fun isCommandAvailable(name: String): Boolean {
-        val path = System.getenv("PATH") ?: return false
+        val path = augmentedPath()
+        if (path.isEmpty()) return false
         val isWin = System.getProperty("os.name", "").lowercase(Locale.ROOT).contains("win")
         val candidates = if (isWin) listOf("$name.exe", "$name.cmd", name) else listOf(name)
         return path.split(File.pathSeparatorChar).any { dir ->

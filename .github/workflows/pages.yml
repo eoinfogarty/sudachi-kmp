@@ -1,0 +1,114 @@
+name: Deploy Playground
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Published Maven version (e.g. 0.1.0)"
+        required: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build Web Playground
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'release' && github.event.release.tag_name || format('v{0}', inputs.version) }}
+
+      - name: Resolve version and tag
+        id: resolve
+        run: |
+          if [[ "${{ github.event_name }}" == "release" ]]; then
+            TAG="${{ github.event.release.tag_name }}"
+            VERSION="${TAG#v}"
+          else
+            VERSION="${{ inputs.version }}"
+            TAG="v${VERSION}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - uses: ./.github/actions/setup-toolchain
+        with:
+          install-wasm: "true"
+
+      - name: Verify Maven Central artifacts are available
+        env:
+          VERSION: ${{ steps.resolve.outputs.version }}
+        run: |
+          BASE="https://repo1.maven.org/maven2/io/github/eoinfogarty"
+          ROOT_POM="${BASE}/sudachi-kmp/${VERSION}/sudachi-kmp-${VERSION}.pom"
+          WASM_POM="${BASE}/sudachi-kmp-wasm-js/${VERSION}/sudachi-kmp-wasm-js-${VERSION}.pom"
+          WASM_KLIB="${BASE}/sudachi-kmp-wasm-js/${VERSION}/sudachi-kmp-wasm-js-${VERSION}.klib"
+
+          for attempt in $(seq 1 10); do
+            if curl -fsSI "$ROOT_POM" >/dev/null && \
+               curl -fsSI "$WASM_POM" >/dev/null && \
+               curl -fsSI "$WASM_KLIB" >/dev/null; then
+              echo "Maven Central artifacts verified for ${VERSION} on attempt ${attempt}."
+              exit 0
+            fi
+            echo "Attempt ${attempt}/10: Maven Central artifacts not yet available for ${VERSION}; waiting 15s..."
+            sleep 15
+          done
+
+          echo "ERROR: Maven Central artifacts for ${VERSION} were not available after 10 attempts." >&2
+          exit 1
+
+      - name: Build production Web Playground from Maven Central
+        env:
+          VERSION: ${{ steps.resolve.outputs.version }}
+        run: |
+          ./gradlew fetchTestDictionary compressTestDictionary \
+            -Psudachi.publishedVersion="${VERSION}" \
+            :example:composeApp:wasmJsBrowserDistribution \
+            --no-configuration-cache
+
+      - name: Verify Pages bundle contents
+        run: |
+          DIST="example/composeApp/build/dist/wasmJs/productionExecutable"
+          for required in index.html playground.js system.dic.gz; do
+            if [[ ! -f "${DIST}/${required}" ]]; then
+              echo "ERROR: Missing ${DIST}/${required}" >&2
+              exit 1
+            fi
+          done
+          if ! compgen -G "${DIST}/*.wasm" >/dev/null; then
+            echo "ERROR: Missing *.wasm in ${DIST}" >&2
+            exit 1
+          fi
+          if ! compgen -G "${DIST}/*worker_mjs.js" >/dev/null && \
+             [[ ! -f "${DIST}/worker.mjs" ]] && \
+             ! grep -ql "sudachitokenizer" "${DIST}"/*.js; then
+            echo "ERROR: Missing worker JS chunk in ${DIST}" >&2
+            exit 1
+          fi
+          ls -lh "${DIST}"
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: example/composeApp/build/dist/wasmJs/productionExecutable
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

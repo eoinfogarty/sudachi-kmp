@@ -23,7 +23,9 @@ rootProject.name = "sudachi-kmp"
 
 include(
     ":sudachi-kmp",
-    ":example",
+    ":example:cli",
+    ":example:composeApp",
+    ":example:androidApp",
     ":natives:macos-arm64",
     ":natives:macos-x64",
     ":natives:linux-x64",

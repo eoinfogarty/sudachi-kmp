@@ -11,13 +11,16 @@ Dictionaries remain external to the library so host applications control diction
 
 ## Try it locally
 
-The [KMP example](example/) compares the three split modes on the JVM and in a browser.
+Try the live Web Playground at https://eoinfogarty.github.io/sudachi-kmp/ or run the [Sudachi Playground and CLI examples](example/) locally.
 Use JDK 21, Rust with Cargo and rustup, and an Android SDK installation for Gradle.
 The first run builds the host engine and downloads the pinned core dictionary
 (about 73 MiB compressed, 193 MiB extracted). Gradle verifies its checksums.
+Only the example and test builds include dictionary data.
+
+- **CLI**:
 
 ```sh
-./gradlew :example:jvmRun --args="国家公務員"
+./gradlew :example:cli:run --args="国家公務員"
 ```
 
 ```text
@@ -26,10 +29,25 @@ B  国家  |  公務員
 C  国家公務員
 ```
 
-For the interactive example, install `wasm-bindgen-cli` 0.2.128 and run
-`./gradlew :example:wasmJsBrowserDevelopmentRun`. Enter a Japanese sentence and
-select **Analyze**. The browser loads the dictionary from the local example server.
-Only the example and test builds include dictionary data.
+- **Desktop Playground** (Compose Multiplatform on JVM):
+
+```sh
+./gradlew :example:composeApp:run
+```
+
+- **Web Playground** (`wasmJs`, requires `wasm-bindgen-cli` 0.2.128):
+
+```sh
+./gradlew :example:composeApp:wasmJsBrowserDevelopmentRun
+```
+
+- **Android Playground**:
+
+```sh
+./gradlew :example:androidApp:installDebug
+```
+
+- **iOS Playground**: open `example/iosApp/iosApp.xcodeproj` in Xcode and run on an Apple Silicon Simulator or iOS device.
 
 ## Installation
 
@@ -170,7 +188,7 @@ Run these commands separately so Gradle resolves the published metadata.
 ```sh
 ./gradlew :sudachi-kmp:publishKotlinMultiplatformPublicationToSmokeRepoRepository \
   :sudachi-kmp:publishWasmJsPublicationToSmokeRepoRepository
-./gradlew -Psudachi.testPublished :example:wasmJsBrowserDistribution
+./gradlew -Psudachi.testPublished :example:composeApp:wasmJsBrowserDistribution
 ```
 
 ## License
