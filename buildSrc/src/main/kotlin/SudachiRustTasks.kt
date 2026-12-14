@@ -111,10 +111,10 @@ object SudachiRustSupport {
             }
             putAll(extraEnv)
         }
-        execOps.exec {
-            this.workingDir = workingDir
-            commandLine(command)
-            environment(mergedEnv)
+        execOps.exec { spec ->
+            spec.workingDir = workingDir
+            spec.commandLine(command)
+            spec.environment(mergedEnv)
         }
     }
 

@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.detekt)
+    id("io.github.eoinfogarty.sudachi")
 }
 
 val useStagedPublished = providers.gradleProperty("sudachi.testPublished").isPresent
@@ -95,9 +96,6 @@ kotlin {
             SudachiRustSupport.detectHostJvmPlatformOrNull()?.let { host ->
                 runtimeOnly(project(":natives:$host"))
             }
-        }
-        listOf(androidMain, jvmMain, wasmJsMain).forEach { sourceSet ->
-            sourceSet.configure { resources.srcDir(rootProject.tasks.named("compressTestDictionary")) }
         }
         wasmJsMain {
             if (!usePublished) {

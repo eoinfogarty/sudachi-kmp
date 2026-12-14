@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
     application
     alias(libs.plugins.detekt)
+    id("io.github.eoinfogarty.sudachi")
 }
 
 java {
@@ -26,10 +27,6 @@ dependencies {
     SudachiRustSupport.detectHostJvmPlatformOrNull()?.let { host ->
         runtimeOnly(project(":natives:$host"))
     }
-}
-
-sourceSets.main {
-    resources.srcDir(rootProject.tasks.named("compressTestDictionary"))
 }
 
 detekt {

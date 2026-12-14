@@ -69,7 +69,6 @@
 				A10000080000000000000001 /* Sources */,
 				A10000030000000000000001 /* Frameworks */,
 				A10000090000000000000001 /* Resources */,
-				A10000070000000000000002 /* Bundle Sudachi Dictionary */,
 			);
 			buildRules = (
 			);
@@ -138,26 +137,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\nexport PATH=\"$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:$PATH\"\ncd \"$SRCROOT/../..\"\n./gradlew :example:composeApp:embedAndSignAppleFrameworkForXcode\n";
-		};
-		A10000070000000000000002 /* Bundle Sudachi Dictionary */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-			);
-			name = "Bundle Sudachi Dictionary";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/system.dic",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "export PATH=\"$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:$PATH\"\ncd \"$SRCROOT/../..\"\nDICT=\"build/test-dictionary/system.dic\"\nif [ ! -f \"$DICT\" ]; then\n  ./gradlew :fetchTestDictionary\nfi\nmkdir -p \"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}\"\ncp -f \"$DICT\" \"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/system.dic\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

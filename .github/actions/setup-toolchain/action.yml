@@ -19,8 +19,8 @@ runs:
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       if: inputs.target != 'publish'
       with:
-        path: build/test-dictionary/system.dic
-        key: dictionary-${{ hashFiles('gradle/dictionary-manifest.json') }}
+        path: ~/.gradle/caches/sudachi-kmp
+        key: sudachi-core-${{ hashFiles('gradle/dictionary-manifest.json') }}
         enableCrossOsArchive: true
 
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
