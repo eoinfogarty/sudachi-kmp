@@ -23,25 +23,25 @@ includes `start` and `endExclusive` offsets you can pass directly to Kotlin’s 
 
 ## Add it to your app
 
-Apply the optional dictionary plugin in the app’s shared module and add the
+Apply the dictionary plugin in the app’s shared module and add the
 library to `commonMain`. Use the same version for both. Make sure `mavenCentral()`
 is in `pluginManagement.repositories` in `settings.gradle.kts`.
 
 ```kotlin
 // build.gradle.kts
 plugins {
-    id("io.github.eoinfogarty.sudachi") version "0.1.0"
+    id("dev.modge.sudachi") version "0.1.0"
 }
 
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("io.github.eoinfogarty:sudachi-kmp:0.1.0")
+            implementation("dev.modge:sudachi-kmp:0.1.0")
         }
 
         // Include this block only if you have a JVM target.
         jvmMain.dependencies {
-            runtimeOnly("io.github.eoinfogarty:sudachi-kmp-natives-all:0.1.0")
+            runtimeOnly("dev.modge:sudachi-kmp-natives-all:0.1.0")
         }
     }
 }
@@ -52,14 +52,10 @@ For JVM, include the `runtimeOnly` line too.
 For a single desktop platform, replace `all` with `macos-arm64`, `macos-x64`,
 `linux-arm64`, `linux-x64`, or `windows-x64`.
 
-The plugin downloads and verifies [SudachiDict core](https://github.com/WorksApplications/SudachiDict)
+The plugin downloads and verifies the [pinned SudachiDict core](gradle/dictionary-manifest.json)
 on the first build, then reuses it offline. It adds about 73 MiB compressed
 (193 MiB unpacked) to your app. It supports Android (API 24+), JVM (17+),
 browser Wasm, and iOS via [direct Xcode integration](https://kotlinlang.org/docs/multiplatform/multiplatform-direct-integration.html).
-
-Prefer to [package the dictionary yourself](docs/dictionary.md)? Omit the plugin.
-For a custom dictionary, Android, JVM, and iOS support [`fromPath` and `fromBytes`](sudachi-kmp/src/nativeAndJvmMain/kotlin/ie/redstar/sudachi/SudachiAnalyzerFactories.kt).
-On Web, use [`fromUrl`](sudachi-kmp/src/wasmJsMain/kotlin/ie/redstar/sudachi/SudachiAnalyzerFactories.wasmJs.kt).
 
 ## Using the analyzer
 
@@ -91,4 +87,4 @@ platform tests, and releases.
 
 ## License
 
-[Apache 2.0](LICENSE) · [Upstream notices](NOTICE). SudachiDict is distributed separately under Apache 2.0.
+[Apache 2.0](LICENSE) · [Upstream notices](NOTICE). If you ship SudachiDict, include its [license and applicable notices](https://github.com/WorksApplications/SudachiDict#license).

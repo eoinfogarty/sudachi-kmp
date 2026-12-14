@@ -19,7 +19,7 @@ dependencies {
 
 gradlePlugin {
     plugins.create("sudachi") {
-        id = "io.github.eoinfogarty.sudachi"
+        id = "dev.modge.sudachi"
         implementationClass = "ie.redstar.sudachi.gradle.SudachiPlugin"
         displayName = "Sudachi dictionary"
         description = "Prepares SudachiDict core for sudachi-kmp applications."
@@ -43,9 +43,4 @@ mavenPublishing {
         name.set("Sudachi dictionary Gradle plugin")
         description.set("Prepares SudachiDict core for sudachi-kmp applications.")
     }
-}
-
-publishing.repositories.maven {
-    name = "smokeRepo"
-    url = rootProject.layout.buildDirectory.dir("smoke-maven-repo").get().asFile.toURI()
 }

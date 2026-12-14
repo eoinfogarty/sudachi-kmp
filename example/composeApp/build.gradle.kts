@@ -1,3 +1,4 @@
+import ie.redstar.sudachi.gradle.SudachiPlugin
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -7,8 +8,9 @@ plugins {
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.detekt)
-    id("io.github.eoinfogarty.sudachi")
 }
+
+apply<SudachiPlugin>()
 
 val useStagedPublished = providers.gradleProperty("sudachi.testPublished").isPresent
 val publishedVersion = providers.gradleProperty("sudachi.publishedVersion").orNull
@@ -65,10 +67,10 @@ kotlin {
         commonMain {
             dependencies {
                 if (publishedVersion != null) {
-                    implementation("io.github.eoinfogarty:sudachi-kmp:$publishedVersion")
+                    implementation("dev.modge:sudachi-kmp:$publishedVersion")
                 } else if (useStagedPublished) {
                     val version = providers.gradleProperty("VERSION_NAME").get()
-                    implementation("io.github.eoinfogarty:sudachi-kmp:$version")
+                    implementation("dev.modge:sudachi-kmp:$version")
                 } else {
                     implementation(project(":sudachi-kmp"))
                 }

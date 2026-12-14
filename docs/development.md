@@ -38,15 +38,10 @@ to check token fields and UTF-16 offsets.
 
 `apiCheck` also builds the Web target, so it needs `wasm-bindgen-cli`.
 
-## Check the dictionary plugin
-
-The examples use the plugin sources through `buildSrc`. To test the published
-plugin ID in a separate offline build, run these commands from the repository root.
-
-```sh
-./gradlew fetchTestDictionary :sudachi-gradle-plugin:validatePlugins :sudachi-gradle-plugin:publishAllPublicationsToSmokeRepoRepository
-bash .github/check-plugin.sh
-```
+The CLI and Playground apply the local `SudachiPlugin` class through `buildSrc`.
+Run `./gradlew :example:cli:run` to try it with the local library. The integration
+tests use their own dictionary fixtures, so they check the engine independently
+of how an app packages its resources.
 
 ## Verify packaging
 
@@ -57,20 +52,21 @@ Build the binaries before inspecting the Android AAR, Web KLIB, and available de
 ./gradlew verifyPackaging
 ```
 
-To test the Web Playground against locally published artifacts, run the two
-Gradle commands separately so the second build can resolve the staged packages.
+The production Web build in CI uses a local Maven copy of the library to
+check that Webpack can resolve the worker from the distributed package.
+The example still uses the local plugin. Run the two Gradle commands separately.
 
 ```sh
 ./gradlew :sudachi-kmp:publishKotlinMultiplatformPublicationToSmokeRepoRepository \
   :sudachi-kmp:publishWasmJsPublicationToSmokeRepoRepository
 ./gradlew -Psudachi.testPublished :example:composeApp:wasmJsBrowserDistribution
-bash .github/check-playground.sh example/composeApp/build/dist/wasmJs/productionExecutable
 ```
 
 ## Publish a release
 
-Before the first public release, choose **GitHub Actions** as the source under
-**Settings → Pages → Build and deployment**.
+Before the first public release, [verify the `dev.modge` namespace](https://central.sonatype.org/register/namespace/)
+on Maven Central using DNS for `modge.dev`. In GitHub, choose **GitHub Actions**
+as the source under **Settings → Pages → Build and deployment**.
 
 1. Push a version tag such as `v0.1.0`. The [release workflow](../.github/workflows/release.yml)
    runs [CI](../.github/workflows/ci.yml), verifies the packages, stages signed artifacts

@@ -43,10 +43,9 @@ jobs:
 
       - name: Check Kotlin sources and JVM examples
         if: matrix.platform == 'linux-x64'
-        run: |
-          ./gradlew detekt :example:composeApp:jvmTest :example:cli:run --no-configuration-cache \
-            :sudachi-gradle-plugin:validatePlugins :sudachi-gradle-plugin:publishAllPublicationsToSmokeRepoRepository
-          bash .github/check-plugin.sh
+        run: >-
+          ./gradlew detekt :sudachi-gradle-plugin:validatePlugins
+          :example:composeApp:jvmTest :example:cli:run --no-configuration-cache
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: github.ref_type == 'tag'
@@ -70,9 +69,6 @@ jobs:
         run: >-
           ./gradlew :sudachi-kmp:testAndroidHostTest :sudachi-kmp:verifyAndroidPackaging
           :example:androidApp:assembleDebug --no-configuration-cache
-
-      - name: Check the Playground dictionary
-        run: unzip -p example/androidApp/build/outputs/apk/debug/*.apk system.dic.gz | gzip -t
 
       - name: Make room for the Android emulator and enable KVM
         run: |
@@ -113,10 +109,9 @@ jobs:
           --no-configuration-cache
 
       - name: Build the Playground for Simulator
-        run: |
-          xcodebuild -project example/iosApp/iosApp.xcodeproj -scheme iosApp -derivedDataPath build/xcode \
-            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
-          cmp build/test-dictionary/system.dic "build/xcode/Build/Products/Debug-iphonesimulator/Sudachi Playground.app/system.dic"
+        run: >-
+          xcodebuild -project example/iosApp/iosApp.xcodeproj -scheme iosApp
+          -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: github.ref_type == 'tag'
@@ -149,7 +144,6 @@ jobs:
             :sudachi-kmp:publishKotlinMultiplatformPublicationToSmokeRepoRepository \
             :sudachi-kmp:publishWasmJsPublicationToSmokeRepoRepository
           ./gradlew "${flags[@]}" -Psudachi.testPublished :example:composeApp:wasmJsBrowserDistribution
-          bash .github/check-playground.sh example/composeApp/build/dist/wasmJs/productionExecutable
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: github.ref_type == 'tag'

@@ -1,11 +1,13 @@
+import ie.redstar.sudachi.gradle.SudachiPlugin
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
     application
     alias(libs.plugins.detekt)
-    id("io.github.eoinfogarty.sudachi")
 }
+
+apply<SudachiPlugin>()
 
 java {
     sourceCompatibility = JavaVersion.VERSION_17
