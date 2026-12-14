@@ -1,3 +1,4 @@
+import ie.redstar.sudachi.gradle.SudachiPlugin
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -5,6 +6,8 @@ plugins {
     application
     alias(libs.plugins.detekt)
 }
+
+apply<SudachiPlugin>()
 
 java {
     sourceCompatibility = JavaVersion.VERSION_17
@@ -26,10 +29,6 @@ dependencies {
     SudachiRustSupport.detectHostJvmPlatformOrNull()?.let { host ->
         runtimeOnly(project(":natives:$host"))
     }
-}
-
-sourceSets.main {
-    resources.srcDir(rootProject.tasks.named("compressTestDictionary"))
 }
 
 detekt {

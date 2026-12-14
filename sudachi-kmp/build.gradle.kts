@@ -1,3 +1,4 @@
+import ie.redstar.sudachi.gradle.PrepareDictionary
 import com.vanniktech.maven.publish.JavadocJar
 import com.vanniktech.maven.publish.KotlinMultiplatform
 import com.vanniktech.maven.publish.SourcesJar
@@ -137,9 +138,10 @@ val generateManifest = tasks.register<GenerateDictionaryManifestTask>("generateD
     outputDir.set(layout.buildDirectory.dir("generated/sudachi/manifest/kotlin"))
 }
 
-val fetchDictTask = rootProject.tasks.named<FetchTestDictionaryTask>("fetchTestDictionary")
+val fetchDictTask = rootProject.tasks.named<PrepareDictionary>("fetchTestDictionary")
 
-val testResources = rootProject.tasks.named("compressTestDictionary")
+val testResources = rootProject.tasks.named<PrepareDictionary>("compressTestDictionary")
+    .map { it.outputFile.get().asFile.parentFile }
 
 kotlin {
     applyDefaultHierarchyTemplate()

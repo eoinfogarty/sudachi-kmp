@@ -23,6 +23,7 @@ rootProject.name = "sudachi-kmp"
 
 include(
     ":sudachi-kmp",
+    ":sudachi-gradle-plugin",
     ":example:cli",
     ":example:composeApp",
     ":example:androidApp",

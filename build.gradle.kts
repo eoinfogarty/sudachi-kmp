@@ -1,8 +1,8 @@
+import ie.redstar.sudachi.gradle.PrepareDictionary
 import com.vanniktech.maven.publish.JavaLibrary
 import com.vanniktech.maven.publish.JavadocJar
 import com.vanniktech.maven.publish.MavenPublishBaseExtension
 import com.vanniktech.maven.publish.SourcesJar
-import java.util.zip.GZIPOutputStream
 import java.util.zip.ZipFile
 
 plugins {
@@ -30,6 +30,7 @@ apiValidation {
         "cli",
         "composeApp",
         "androidApp",
+        "sudachi-gradle-plugin",
     )
 }
 
@@ -63,24 +64,12 @@ val rustCargoLock = layout.projectDirectory.file("rust/Cargo.lock")
 val rustSourceDir = layout.projectDirectory.dir("rust/src")
 val rustTargetDir = layout.projectDirectory.dir("rust/target")
 
-val fetchTestDictionary = tasks.register<FetchTestDictionaryTask>("fetchTestDictionary") {
-    group = "sudachi"
-    description = "Downloads and verifies the pinned SudachiDict core dictionary for tests."
-    manifestFile.set(layout.projectDirectory.file("gradle/dictionary-manifest.json"))
+tasks.register<PrepareDictionary>("fetchTestDictionary") {
     outputFile.set(layout.buildDirectory.file("test-dictionary/system.dic"))
 }
 
-// Shared by the browser example and tests. Never added to library main resources.
-tasks.register("compressTestDictionary") {
-    val dictionary = fetchTestDictionary.flatMap { it.outputFile }
-    val resources = layout.buildDirectory.dir("test-resources")
-    inputs.file(dictionary).withPathSensitivity(PathSensitivity.NONE)
-    outputs.dir(resources)
-    doLast {
-        GZIPOutputStream(resources.get().file("system.dic.gz").asFile.outputStream().buffered()).use { output ->
-            dictionary.get().asFile.inputStream().use { it.copyTo(output) }
-        }
-    }
+tasks.register<PrepareDictionary>("compressTestDictionary") {
+    outputFile.set(layout.buildDirectory.file("test-resources/system.dic.gz"))
 }
 
 subprojects {

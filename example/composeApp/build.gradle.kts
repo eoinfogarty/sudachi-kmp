@@ -1,3 +1,4 @@
+import ie.redstar.sudachi.gradle.SudachiPlugin
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -8,6 +9,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.detekt)
 }
+
+apply<SudachiPlugin>()
 
 val useStagedPublished = providers.gradleProperty("sudachi.testPublished").isPresent
 val publishedVersion = providers.gradleProperty("sudachi.publishedVersion").orNull
@@ -95,9 +98,6 @@ kotlin {
             SudachiRustSupport.detectHostJvmPlatformOrNull()?.let { host ->
                 runtimeOnly(project(":natives:$host"))
             }
-        }
-        listOf(androidMain, jvmMain, wasmJsMain).forEach { sourceSet ->
-            sourceSet.configure { resources.srcDir(rootProject.tasks.named("compressTestDictionary")) }
         }
         wasmJsMain {
             if (!usePublished) {

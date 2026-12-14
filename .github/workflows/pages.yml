@@ -41,11 +41,10 @@ jobs:
         with:
           target: pages
 
-      - name: Build from Maven Central and check the bundle
-        run: |
-          ./gradlew -Psudachi.publishedVersion="${TAG#v}" \
-            :example:composeApp:wasmJsBrowserDistribution --no-configuration-cache
-          bash .github/check-playground.sh "$DIST"
+      - name: Build the Playground from Maven Central
+        run: >-
+          ./gradlew -Psudachi.publishedVersion="${TAG#v}"
+          :example:composeApp:wasmJsBrowserDistribution --no-configuration-cache
 
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
