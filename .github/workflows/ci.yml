@@ -68,15 +68,18 @@ jobs:
           ./gradlew :sudachi-kmp:testAndroidHostTest :sudachi-kmp:verifyAndroidPackaging
           :example:androidApp:assembleDebug --no-configuration-cache
 
-      - name: Enable emulator acceleration
-        run: sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+      - name: Make room for the Android emulator and enable KVM
+        run: |
+          # API 34 requires over 7 GiB for userdata even with a smaller AVD disk setting.
+          sudo rm -rf /usr/share/dotnet /usr/local/.ghcup
+          df -h "$HOME"
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
 
       - name: Test JNI and the dictionary on Android
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 34
           arch: x86_64
-          disk-size: 2048M
           emulator-boot-timeout: 300
           script: ./gradlew :sudachi-kmp:connectedAndroidDeviceTest --no-configuration-cache
 
