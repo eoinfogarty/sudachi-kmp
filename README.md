@@ -186,6 +186,20 @@ Run these commands separately so Gradle resolves the published metadata.
 ./gradlew -Psudachi.testPublished :example:composeApp:wasmJsBrowserDistribution
 ```
 
+## Releases and the Web Playground
+
+Once the repository is public, select **GitHub Actions** under **Settings → Pages → Build and deployment → Source**.
+
+1. Push a version tag such as `v0.1.0`. The [release workflow](.github/workflows/release.yml)
+   runs [CI](.github/workflows/ci.yml) on that tag, packages the tested binaries,
+   stages the signed artifacts on Maven Central and creates a draft GitHub release.
+2. Release the deployment in the Central Portal and confirm the version is available.
+3. Publish the GitHub draft. [Deploy Playground](.github/workflows/pages.yml) builds
+   the tagged example against that version from Maven Central and deploys the
+   [Web Playground](https://eoinfogarty.github.io/sudachi-kmp/).
+
+To redeploy an existing release, run **Deploy Playground** with its version without the `v` prefix.
+
 ## License
 
 Licensed under the [Apache License, Version 2.0](LICENSE). See [NOTICE](NOTICE) for upstream `sudachi.rs` attribution. External Sudachi dictionaries (`SudachiDict`) are distributed separately under the Apache License 2.0.
