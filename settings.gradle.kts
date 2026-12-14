@@ -11,7 +11,7 @@ dependencyResolutionManagement {
         if (providers.gradleProperty("sudachi.testPublished").isPresent) {
             exclusiveContent {
                 forRepository { maven { url = uri("build/smoke-maven-repo") } }
-                filter { includeGroup("dev.modge") }
+                filter { includeGroup("io.github.eoinfogarty") }
             }
         }
         google()

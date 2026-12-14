@@ -19,7 +19,7 @@ dependencies {
 
 gradlePlugin {
     plugins.create("sudachi") {
-        id = "dev.modge.sudachi"
+        id = "io.github.eoinfogarty.sudachi"
         implementationClass = "ie.redstar.sudachi.gradle.SudachiPlugin"
         displayName = "Sudachi dictionary"
         description = "Prepares SudachiDict core for sudachi-kmp applications."

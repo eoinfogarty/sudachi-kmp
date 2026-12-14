@@ -67,10 +67,10 @@ kotlin {
         commonMain {
             dependencies {
                 if (publishedVersion != null) {
-                    implementation("dev.modge:sudachi-kmp:$publishedVersion")
+                    implementation("io.github.eoinfogarty:sudachi-kmp:$publishedVersion")
                 } else if (useStagedPublished) {
                     val version = providers.gradleProperty("VERSION_NAME").get()
-                    implementation("dev.modge:sudachi-kmp:$version")
+                    implementation("io.github.eoinfogarty:sudachi-kmp:$version")
                 } else {
                     implementation(project(":sudachi-kmp"))
                 }

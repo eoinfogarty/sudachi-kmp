@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.1.0] - 2026-12-12
 
 ### Added
-- Optional `dev.modge.sudachi` Gradle plugin to fetch, verify, cache and package SudachiDict core on Android, JVM, Web and directly integrated Xcode builds.
+- Optional `io.github.eoinfogarty.sudachi` Gradle plugin to fetch, verify, cache and package SudachiDict core on Android, JVM, Web and directly integrated Xcode builds.
 - Shared `SudachiAnalyzer.open()` opens the pinned SudachiDict core on Android, JVM, iOS and Web with automatic dictionary reuse. The CLI and Playground use this API.
 - Initial Kotlin Multiplatform `sudachi-kmp` library targeting Android (`minSdk = 24`), JVM (`17+`), iOS (`iosArm64`, `iosSimulatorArm64`), and Web (`wasmJs`).
 - Bundled `sudachi.rs` `0.7.0` (`5de0410b6edfd428fc510cc9763440772e9619d5`) with auditable WASM and Android no-DSO patch and direct Rust JNI bindings (`jni` crate) propagating load and analysis errors to `SudachiException`.

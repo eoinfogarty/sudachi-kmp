@@ -33,7 +33,7 @@ jobs:
       - name: Wait for the published Web package
         run: |
           version="${TAG#v}"
-          base="https://repo.maven.apache.org/maven2/dev/modge/sudachi-kmp-wasm-js"
+          base="https://repo.maven.apache.org/maven2/io/github/eoinfogarty/sudachi-kmp-wasm-js"
           curl -fsSI --retry 9 --retry-all-errors --retry-delay 15 --max-time 15 \
             "$base/$version/sudachi-kmp-wasm-js-$version.klib" > /dev/null
 

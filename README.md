@@ -30,18 +30,18 @@ is in `pluginManagement.repositories` in `settings.gradle.kts`.
 ```kotlin
 // build.gradle.kts
 plugins {
-    id("dev.modge.sudachi") version "0.1.0"
+    id("io.github.eoinfogarty.sudachi") version "0.1.0"
 }
 
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("dev.modge:sudachi-kmp:0.1.0")
+            implementation("io.github.eoinfogarty:sudachi-kmp:0.1.0")
         }
 
         // Include this block only if you have a JVM target.
         jvmMain.dependencies {
-            runtimeOnly("dev.modge:sudachi-kmp-natives-all:0.1.0")
+            runtimeOnly("io.github.eoinfogarty:sudachi-kmp-natives-all:0.1.0")
         }
     }
 }

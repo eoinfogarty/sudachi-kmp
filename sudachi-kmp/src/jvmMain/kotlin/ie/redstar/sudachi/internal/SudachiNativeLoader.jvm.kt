@@ -25,7 +25,7 @@ internal actual object SudachiNativeLoader {
             get() = "$RESOURCE_PREFIX/$platformKey/$libraryFileName"
 
         val mavenArtifact: String
-            get() = "dev.modge:sudachi-kmp-natives-$platformKey"
+            get() = "io.github.eoinfogarty:sudachi-kmp-natives-$platformKey"
     }
 
     private val SUPPORTED_PLATFORMS: Map<String, PlatformSpec> = mapOf(
@@ -159,7 +159,7 @@ internal actual object SudachiNativeLoader {
     ): SudachiException {
         val message = if (spec != null) {
             "Sudachi native library is unavailable for ${spec.platformKey}. " +
-                "Add '${spec.mavenArtifact}' (or 'dev.modge:sudachi-kmp-natives-all') " +
+                "Add '${spec.mavenArtifact}' (or 'io.github.eoinfogarty:sudachi-kmp-natives-all') " +
                 "to your dependencies, or set -D$NATIVE_PATH_PROPERTY=/path/to/${spec.libraryFileName}."
         } else {
             val os = System.getProperty("os.name", "unknown")

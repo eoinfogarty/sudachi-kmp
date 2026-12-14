@@ -29,7 +29,7 @@ class JvmNativeLoaderTest {
         val spec = SudachiNativeLoader.PlatformSpec("linux-arm64", "libsudachi_kmp.so")
         val error = SudachiNativeLoader.buildMissingArtifactException(spec)
         val message = error.message.orEmpty()
-        assertTrue(message.contains("dev.modge:sudachi-kmp-natives-linux-arm64"))
+        assertTrue(message.contains("io.github.eoinfogarty:sudachi-kmp-natives-linux-arm64"))
         assertTrue(message.contains("sudachi-kmp-natives-all"))
         assertTrue(message.contains(SudachiNativeLoader.NATIVE_PATH_PROPERTY))
     }
