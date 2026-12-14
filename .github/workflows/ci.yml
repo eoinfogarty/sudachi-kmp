@@ -46,6 +46,14 @@ jobs:
             verifyPackaging \
             --no-configuration-cache
 
+      - name: Build iOS Playground app for Simulator
+        run: |
+          xcodebuild -project example/iosApp/iosApp.xcodeproj \
+            -scheme iosApp \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
   linux-x64:
     name: Linux x64 (JVM, Android, WASM)
     runs-on: ubuntu-latest
@@ -72,14 +80,16 @@ jobs:
             :sudachi-kmp:testAndroidHostTest \
             :sudachi-kmp:wasmJsBrowserTest \
             verifyPackaging \
-            :example:jvmRun \
-            :example:wasmJsBrowserDevelopmentExecutableDistribution \
+            :example:cli:run \
+            :example:composeApp:jvmTest \
+            :example:androidApp:assembleDebug \
+            :example:composeApp:wasmJsBrowserDevelopmentExecutableDistribution \
             :sudachi-kmp:publishKotlinMultiplatformPublicationToSmokeRepoRepository \
             :sudachi-kmp:publishWasmJsPublicationToSmokeRepoRepository \
             --no-configuration-cache
 
       - name: Bundle the production example from the staged Maven package
-        run: ./gradlew -Psudachi.testPublished :example:wasmJsBrowserDistribution --no-configuration-cache
+        run: ./gradlew -Psudachi.testPublished :example:composeApp:wasmJsBrowserDistribution --no-configuration-cache
 
       - name: Enable emulator acceleration
         run: sudo setfacl -m "u:$(id -un):rw" /dev/kvm

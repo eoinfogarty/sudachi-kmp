@@ -217,6 +217,7 @@ kotlin {
         }
     }
 
+    val isMacOs = System.getProperty("os.name", "").contains("Mac", ignoreCase = true)
     mapOf(
         iosArm64Target to "ios-arm64",
         iosSimulatorArm64Target to "ios-simulator-arm64",
@@ -234,7 +235,7 @@ kotlin {
             )
         }
         tasks.matching { it.name == "cinteropSudachi_kmp$capTarget" }.configureEach {
-            if (!usePrebuilt) {
+            if (!usePrebuilt && isMacOs) {
                 dependsOn(rootBuildTask)
             }
         }
