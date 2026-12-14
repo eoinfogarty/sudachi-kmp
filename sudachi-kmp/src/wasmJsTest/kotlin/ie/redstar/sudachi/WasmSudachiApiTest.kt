@@ -133,7 +133,7 @@ class WasmSudachiApiTest {
         analyzer.close()
         analyzer.close()
         assertTrue(analyzer.isClosed)
-        assertFailsWith<SudachiException> { analyzer.warmUp() }
+        assertFailsWith<SudachiException> { analyzer.initialize() }
         assertFailsWith<SudachiException> { analyzer.analyze("猫") }
     }
 
@@ -197,7 +197,7 @@ class WasmSudachiApiTest {
             baseUrlProvider = { null },
         )
 
-        assertFailsWith<SudachiException> { analyzer.warmUp() }
+        assertFailsWith<SudachiException> { analyzer.initialize() }
         assertTrue(workers[0].terminated)
         assertFalse(analyzer.isWorkerActive)
 
@@ -219,7 +219,7 @@ class WasmSudachiApiTest {
             baseUrlProvider = { null },
         )
 
-        val firstCaller = launch { analyzer.warmUp() }
+        val firstCaller = launch { analyzer.initialize() }
         val secondCaller = async { analyzer.analyze("猫") }
         runCurrent()
 
@@ -255,7 +255,7 @@ class WasmSudachiApiTest {
             baseUrlProvider = { null },
         )
 
-        val initJob = launch { analyzer.warmUp() }
+        val initJob = launch { analyzer.initialize() }
         runCurrent()
         workers[0].completeNextInit()
         initJob.join()
@@ -301,7 +301,7 @@ class WasmSudachiApiTest {
                 timerScheduler = FakeTimerScheduler(),
                 baseUrlProvider = { subpathBase },
             )
-            analyzer.warmUp()
+            analyzer.initialize()
             assertEquals("init:$expectedResolved:null:null", workers.single().sentMessages.single())
             analyzer.close()
         }

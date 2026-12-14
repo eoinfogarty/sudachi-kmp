@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.window.core.layout.WindowSizeClass
-import ie.redstar.sudachi.playground.sudachi.AnalyzerFactory
 import ie.redstar.sudachi.playground.ui.component.InputSection
 import ie.redstar.sudachi.playground.ui.component.ModeControlBar
 import ie.redstar.sudachi.playground.ui.component.StatusBanner
@@ -32,13 +31,12 @@ import ie.redstar.sudachi.playground.ui.component.TokenInspector
 
 @Composable
 fun AnalyzerScreen(
-    factory: AnalyzerFactory,
     modifier: Modifier = Modifier,
 ) {
     val viewModel: AnalyzerViewModel = viewModel(
         key = "sudachi-playground-analyzer",
     ) {
-        AnalyzerViewModel(factory = factory)
+        AnalyzerViewModel()
     }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 

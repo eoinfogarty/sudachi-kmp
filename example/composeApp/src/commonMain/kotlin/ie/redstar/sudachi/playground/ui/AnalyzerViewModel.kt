@@ -6,7 +6,6 @@ import ie.redstar.sudachi.Morpheme
 import ie.redstar.sudachi.SplitMode
 import ie.redstar.sudachi.SudachiAnalyzer
 import ie.redstar.sudachi.SudachiException
-import ie.redstar.sudachi.playground.sudachi.AnalyzerFactory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -24,7 +23,7 @@ const val DEFAULT_DEBOUNCE_MS = 300L
 private val COMPARE_MODES = listOf(SplitMode.A, SplitMode.B, SplitMode.C)
 
 class AnalyzerViewModel(
-    private val factory: AnalyzerFactory,
+    private val openAnalyzer: suspend () -> SudachiAnalyzer = { SudachiAnalyzer.open() },
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val debounceMs: Long = DEFAULT_DEBOUNCE_MS,
 ) : ViewModel() {
@@ -77,29 +76,20 @@ class AnalyzerViewModel(
             )
         }
         prepareJob = viewModelScope.launch {
-            var created: SudachiAnalyzer? = null
             try {
-                val instance = withContext(ioDispatcher) { factory.create() }
-                created = instance
-                withContext(ioDispatcher) { instance.warmUp() }
-                analyzer = instance
-                created = null
+                analyzer = openAnalyzer()
                 _uiState.update { it.copy(engineStatus = EngineStatus.Ready, errorMessage = null) }
                 val currentInput = _uiState.value.input
                 if (currentInput.isNotBlank()) {
                     scheduleAnalysis(currentInput, delayMs = 0L)
                 }
             } catch (ce: CancellationException) {
-                closeAnalyzer(created)
                 throw ce
             } catch (e: SudachiException) {
-                closeAnalyzer(created)
                 onFailure(e)
             } catch (e: IllegalStateException) {
-                closeAnalyzer(created)
                 onFailure(e)
             } catch (e: IllegalArgumentException) {
-                closeAnalyzer(created)
                 onFailure(e)
             }
         }

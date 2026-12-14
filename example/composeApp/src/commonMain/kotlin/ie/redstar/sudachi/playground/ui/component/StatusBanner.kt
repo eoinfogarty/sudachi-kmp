@@ -21,7 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import ie.redstar.sudachi.playground.sudachi.DictionaryManifest
+import ie.redstar.sudachi.SudachiMetadata
 import ie.redstar.sudachi.playground.theme.LocalPlaygroundColors
 import ie.redstar.sudachi.playground.theme.PlaygroundMonoTypography
 import ie.redstar.sudachi.playground.ui.EngineStatus
@@ -178,7 +178,7 @@ private fun ReadyBadge(modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.labelMedium,
             )
             Text(
-                text = "dict ${DictionaryManifest.VERSION}",
+                text = "dict ${SudachiMetadata.DICTIONARY_VERSION}",
                 style = PlaygroundMonoTypography.badge,
             )
         }

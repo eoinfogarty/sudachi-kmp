@@ -130,6 +130,13 @@ val prepareAndroidJniLibs = tasks.register<StageAndroidJniLibsTask>("prepareAndr
     outputDir.set(layout.buildDirectory.dir("generated/sudachi/jniLibs"))
 }
 
+val generateManifest = tasks.register<GenerateDictionaryManifestTask>("generateDictionaryManifest") {
+    group = "sudachi"
+    description = "Generates DictionaryManifest.kt from gradle/dictionary-manifest.json."
+    manifestFile.set(rootProject.layout.projectDirectory.file("gradle/dictionary-manifest.json"))
+    outputDir.set(layout.buildDirectory.dir("generated/sudachi/manifest/kotlin"))
+}
+
 val fetchDictTask = rootProject.tasks.named<FetchTestDictionaryTask>("fetchTestDictionary")
 
 val testResources = rootProject.tasks.named("compressTestDictionary")
@@ -185,13 +192,16 @@ kotlin {
         androidMain.get().dependsOn(jvmAndAndroidMain)
         iosMain.get().dependsOn(nativeAndJvmMain)
 
+        commonMain.get().kotlin.srcDir(generateManifest.flatMap { it.outputDir })
         commonMain.dependencies {
             implementation(libs.kotlinx.serialization.json)
+            implementation(libs.kotlinx.coroutines.core)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
         }
+        jvmTest.get().resources.srcDir(testResources)
         jvmTest.dependencies {
             if (hostJvmPlatform != null) {
                 implementation(project(":natives:$hostJvmPlatform"))
@@ -210,7 +220,6 @@ kotlin {
         }
         wasmJsMain {
             resources.srcDir(wasmBinaryOutput)
-            dependencies { implementation(libs.kotlinx.coroutines.core) }
         }
         wasmJsTest {
             resources.srcDir(testResources)

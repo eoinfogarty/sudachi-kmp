@@ -31,6 +31,9 @@ async function streamReadableIntoTokenizer(readableStream, expectedCapacity) {
         builder.appendChunk(chunk);
       }
     }
+    if (expectedCapacity > 0 && builder.len() !== expectedCapacity) {
+      throw new Error(`Sudachi dictionary size mismatch: expected ${expectedCapacity} bytes, got ${builder.len()}`);
+    }
     built = true;
     return builder.build();
   } catch (error) {
@@ -53,7 +56,8 @@ async function fetchDecompressedStream(dictionaryUrl) {
     throw new Error(`Sudachi dictionary fetch failed: ${response.status} ${response.statusText}`);
   }
   let stream = response.body;
-  if (dictionaryUrl.endsWith(".gz") && typeof DecompressionStream !== "undefined") {
+  if (new URL(dictionaryUrl).pathname.endsWith(".gz") && !response.headers.get("content-encoding")?.includes("gzip")) {
+    if (typeof DecompressionStream === "undefined") throw new Error("Gzip decompression is unavailable");
     stream = stream.pipeThrough(new DecompressionStream("gzip"));
   }
   return stream;

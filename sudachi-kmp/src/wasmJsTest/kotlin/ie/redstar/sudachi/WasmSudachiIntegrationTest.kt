@@ -13,7 +13,7 @@ class WasmSudachiIntegrationTest {
     @Test
     fun workerAnalyzesGzippedDictionary() = runTest(timeout = 2.minutes) {
         val reference = decodeReferenceCorpus(fetchCorpus().await().toString())
-        val analyzer = SudachiAnalyzer.fromUrl("/base/kotlin/system.dic.gz")
+        val analyzer = SudachiAnalyzer.open()
         assertAnalyzerContract(analyzer, reference)
     }
 }

@@ -8,7 +8,6 @@ import ie.redstar.sudachi.Morpheme
 import ie.redstar.sudachi.SplitMode
 import ie.redstar.sudachi.SudachiAnalyzer
 import ie.redstar.sudachi.SudachiException
-import ie.redstar.sudachi.playground.sudachi.AnalyzerFactory
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -36,7 +35,7 @@ class AnalyzerViewModelTest {
 
     @Test
     fun initialPrepareAnalyzesDefaultSentenceInModeBAndSelectsFirstToken() = runViewModelTest(
-        createAnalyzer = { FakeAnalyzer(warmUpDelayMs = 50L) },
+        createAnalyzer = { FakeAnalyzer() },
     ) { viewModel, _, _ ->
         assertEquals(EngineStatus.Preparing, viewModel.uiState.value.engineStatus)
 
@@ -179,23 +178,19 @@ class AnalyzerViewModelTest {
 
     @Test
     fun prepareFailureSetsFailedAndRetryCreatesFreshAnalyzer() = runTest {
-        val first = FakeAnalyzer(warmUpError = SudachiException("Dictionary missing"))
-        val second = FakeAnalyzer(warmUpDelayMs = 50L)
-        val created = mutableListOf<FakeAnalyzer>()
-        var index = 0
+        val second = FakeAnalyzer()
+        var attempts = 0
         runViewModelTestWithFactory(
-            factory = AnalyzerFactory {
-                val next = if (index == 0) first else second
-                index++
-                created += next
-                next
+            factory = {
+                if (++attempts == 1) throw SudachiException("Dictionary missing")
+                delay(50L)
+                second
             },
         ) { viewModel, _ ->
             advanceUntilIdle()
             val failed = viewModel.uiState.value
             assertEquals(EngineStatus.Failed, failed.engineStatus)
             assertEquals("Dictionary missing", failed.errorMessage)
-            assertTrue(first.isClosed)
 
             viewModel.onEvent(AnalyzerEvent.RetryClicked)
             runCurrent()
@@ -207,7 +202,7 @@ class AnalyzerViewModelTest {
             assertNull(recovered.errorMessage)
             assertFalse(recovered.results.isEmpty())
             assertFalse(second.isClosed)
-            assertEquals(2, created.size)
+            assertEquals(2, attempts)
         }
     }
 
@@ -217,7 +212,7 @@ class AnalyzerViewModelTest {
         val second = FakeAnalyzer()
         var index = 0
         runViewModelTestWithFactory(
-            factory = AnalyzerFactory {
+            factory = {
                 val next = if (index == 0) first else second
                 index++
                 next
@@ -253,14 +248,14 @@ class AnalyzerViewModelTest {
     ) = runTest {
         val fake = createAnalyzer()
         runViewModelTestWithFactory(
-            factory = AnalyzerFactory { fake },
+            factory = { fake },
         ) { viewModel, store ->
             block(viewModel, store, fake)
         }
     }
 
     private suspend fun TestScope.runViewModelTestWithFactory(
-        factory: AnalyzerFactory,
+        factory: suspend () -> SudachiAnalyzer,
         block: suspend TestScope.(AnalyzerViewModel, ViewModelStore) -> Unit,
     ) {
         val dispatcher: TestDispatcher = StandardTestDispatcher(testScheduler)
@@ -272,7 +267,7 @@ class AnalyzerViewModelTest {
                 factory = viewModelFactory {
                     initializer {
                         AnalyzerViewModel(
-                            factory = factory,
+                            openAnalyzer = factory,
                             ioDispatcher = dispatcher,
                             debounceMs = DEFAULT_DEBOUNCE_MS,
                         )
@@ -287,20 +282,13 @@ class AnalyzerViewModelTest {
     }
 
     private class FakeAnalyzer(
-        private val warmUpDelayMs: Long = 0L,
         private val analyzeDelayMs: Long = 0L,
-        private val warmUpError: Throwable? = null,
         private val analyzeError: Throwable? = null,
     ) : SudachiAnalyzer {
         val analyzedCalls = mutableListOf<Pair<String, SplitMode>>()
         val slowGate = CompletableDeferred<Unit>()
         var isClosed = false
         var onAnalyze: (suspend (String, SplitMode) -> List<Morpheme>)? = null
-
-        override suspend fun warmUp() {
-            if (warmUpDelayMs > 0L) delay(warmUpDelayMs)
-            warmUpError?.let { throw it }
-        }
 
         override suspend fun analyze(text: String, mode: SplitMode): List<Morpheme> {
             analyzedCalls += text to mode

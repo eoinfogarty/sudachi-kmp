@@ -1,28 +1,29 @@
 package ie.redstar.sudachi
 
-import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
-import java.util.zip.GZIPInputStream
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlinx.coroutines.runBlocking
 
 class AndroidSudachiIntegrationTest {
     @Test
     fun loadsJniAndAnalyzesRealDictionary() = runBlocking<Unit> {
-        val cache = InstrumentationRegistry.getInstrumentation().targetContext.cacheDir
-        val dictionary = File.createTempFile("sudachi", ".dic", cache)
+        val corpus = resource("sudachi-corpus-reference.json").bufferedReader().use { it.readText() }
+        val reference = decodeReferenceCorpus(corpus)
+        val cache = File(dictionaryCacheDir, DictionaryManifest.FILE_NAME)
         try {
-            GZIPInputStream(resource("system.dic.gz")).use { input ->
-                dictionary.outputStream().use { input.copyTo(it) }
+            assertAnalyzerContract(SudachiAnalyzer.open(), reference)
+            assertEquals(DictionaryManifest.RAW_BYTES, cache.length())
+            val modified = cache.lastModified()
+            SudachiAnalyzer.open().use {
+                assertSplitModes(it)
             }
-            val corpus = resource("sudachi-corpus-reference.json").bufferedReader().use { it.readText() }
-            val reference = decodeReferenceCorpus(corpus)
-            assertAnalyzerContract(SudachiAnalyzer.fromPath(dictionary.absolutePath), reference)
+            assertEquals(modified, cache.lastModified())
         } finally {
-            dictionary.delete()
+            cache.delete()
         }
-        assertFailsWith<SudachiException> { SudachiAnalyzer.fromPath(dictionary.absolutePath) }
+        assertFailsWith<SudachiException> { SudachiAnalyzer.fromPath(cache.absolutePath) }
     }
 
     private fun resource(name: String) = requireNotNull(javaClass.getResourceAsStream("/$name")) {

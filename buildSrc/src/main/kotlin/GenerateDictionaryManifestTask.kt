@@ -27,17 +27,16 @@ abstract class GenerateDictionaryManifestTask : DefaultTask() {
 
         val outRoot = outputDir.get().asFile
         outRoot.deleteRecursively()
-        val targetFile = outRoot.resolve("ie/redstar/sudachi/playground/sudachi/DictionaryManifest.kt")
+        val targetFile = outRoot.resolve("ie/redstar/sudachi/DictionaryManifest.kt")
         targetFile.parentFile.mkdirs()
         targetFile.writeText(
             """
-            |package ie.redstar.sudachi.playground.sudachi
+            |package ie.redstar.sudachi
             |
-            |object DictionaryManifest {
+            |internal object DictionaryManifest {
             |    const val VERSION: String = "$version"
             |    const val RAW_BYTES: Long = ${rawBytes}L
-            |    const val OPFS_CACHE_NAME: String = "sudachi-system-core-${'$'}VERSION.dic"
-            |    const val ANDROID_FILE_NAME: String = "sudachi-system-core-${'$'}VERSION.dic"
+            |    const val FILE_NAME: String = "sudachi-system-core-${'$'}VERSION.dic"
             |}
             |
             """.trimMargin(),

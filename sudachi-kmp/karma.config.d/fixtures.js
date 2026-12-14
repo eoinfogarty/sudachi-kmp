@@ -2,6 +2,7 @@
 for (const name of ["system.dic.gz", "sudachi-corpus-reference.json"]) {
     config.files.push({ pattern: "kotlin/" + name, included: false, watched: false });
 }
+config.proxies = { ...config.proxies, "/system.dic.gz": "/base/kotlin/system.dic.gz" };
 config.client.mocha = { timeout: 120000 };
 config.browserNoActivityTimeout = 150000;
 
