@@ -1,5 +1,8 @@
 package ie.redstar.sudachi
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
 /**
  * Japanese morphological analyzer backed by `sudachi.rs`.
  *
@@ -13,11 +16,34 @@ interface SudachiAnalyzer : AutoCloseable {
      */
     suspend fun analyze(text: String, mode: SplitMode = SplitMode.B): List<Morpheme>
 
-    /**
-     * Eagerly prepares the underlying runtime if initialization is lazy (for example, initializing
-     * the Web Worker and loading the dictionary on `wasmJs`). No-op on eager native/JVM targets.
-     */
-    suspend fun warmUp() {}
+    companion object {
+        /**
+         * Opens the packaged SudachiDict core dictionary and waits until analysis is ready.
+         * Package `system.dic.gz` on Android/JVM/Web or `system.dic` in the iOS main bundle.
+         * Reuse the analyzer and close it when done.
+         */
+        suspend fun open(): SudachiAnalyzer = openDictionary()
+    }
+}
 
-    companion object
+internal expect suspend fun openDictionary(): SudachiAnalyzer
+
+// Keep ownership across both worker startup and the cancellable dispatcher handoff.
+internal suspend fun <T : SudachiAnalyzer> openPrepared(
+    create: () -> T,
+    prepare: suspend (T) -> Unit = {},
+): T {
+    var pending: T? = null
+    try {
+        val ready = withContext(Dispatchers.Default) {
+            val analyzer = create()
+            pending = analyzer
+            prepare(analyzer)
+            analyzer
+        }
+        pending = null
+        return ready
+    } finally {
+        pending?.close()
+    }
 }

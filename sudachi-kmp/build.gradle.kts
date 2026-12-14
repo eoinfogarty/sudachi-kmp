@@ -130,6 +130,13 @@ val prepareAndroidJniLibs = tasks.register<StageAndroidJniLibsTask>("prepareAndr
     outputDir.set(layout.buildDirectory.dir("generated/sudachi/jniLibs"))
 }
 
+val generateManifest = tasks.register<GenerateDictionaryManifestTask>("generateDictionaryManifest") {
+    group = "sudachi"
+    description = "Generates DictionaryManifest.kt from gradle/dictionary-manifest.json."
+    manifestFile.set(rootProject.layout.projectDirectory.file("gradle/dictionary-manifest.json"))
+    outputDir.set(layout.buildDirectory.dir("generated/sudachi/manifest/kotlin"))
+}
+
 val fetchDictTask = rootProject.tasks.named<FetchTestDictionaryTask>("fetchTestDictionary")
 
 val testResources = rootProject.tasks.named("compressTestDictionary")
@@ -185,13 +192,16 @@ kotlin {
         androidMain.get().dependsOn(jvmAndAndroidMain)
         iosMain.get().dependsOn(nativeAndJvmMain)
 
+        commonMain.get().kotlin.srcDir(generateManifest.flatMap { it.outputDir })
         commonMain.dependencies {
             implementation(libs.kotlinx.serialization.json)
+            implementation(libs.kotlinx.coroutines.core)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
         }
+        jvmTest.get().resources.srcDir(testResources)
         jvmTest.dependencies {
             if (hostJvmPlatform != null) {
                 implementation(project(":natives:$hostJvmPlatform"))
@@ -210,7 +220,6 @@ kotlin {
         }
         wasmJsMain {
             resources.srcDir(wasmBinaryOutput)
-            dependencies { implementation(libs.kotlinx.coroutines.core) }
         }
         wasmJsTest {
             resources.srcDir(testResources)
@@ -302,40 +311,45 @@ detekt {
     )
 }
 
-tasks.register("verifyCorePackaging") {
-    fun checkNoTestResources(zip: ZipFile) {
-        val fixtures = setOf("system.dic", "system.dic.gz", "sudachi-corpus-reference.json")
-        check(zip.entries().asSequence().none { it.name.substringAfterLast('/') in fixtures }) {
-            "Test data leaked into ${zip.name}"
+fun registerPackagingCheck(name: String, archive: Provider<RegularFile>, required: List<String>) =
+    tasks.register(name) {
+        group = "verification"
+        inputs.file(archive)
+        doLast {
+            val fixtures = setOf("system.dic", "system.dic.gz", "sudachi-corpus-reference.json")
+            ZipFile(archive.get().asFile).use { zip ->
+                check(zip.entries().asSequence().none { it.name.substringAfterLast('/') in fixtures }) {
+                    "Test data leaked into ${zip.name}"
+                }
+                required.forEach { entry ->
+                    check(zip.getEntry(entry) != null) { "Missing $entry in ${zip.name}" }
+                }
+            }
         }
     }
 
+val verifyAndroidPackaging = registerPackagingCheck(
+    "verifyAndroidPackaging",
+    layout.buildDirectory.file("outputs/aar/sudachi-kmp.aar"),
+    listOf(
+        "jni/arm64-v8a/libsudachi_kmp.so",
+        "jni/x86_64/libsudachi_kmp.so",
+        "jni/armeabi-v7a/libsudachi_kmp.so",
+        "proguard.txt",
+    ),
+)
+verifyAndroidPackaging.configure { dependsOn("bundleAndroidMainAar") }
+
+val verifyWasmPackaging = registerPackagingCheck(
+    "verifyWasmPackaging",
+    tasks.named<Jar>("wasmJsJar").flatMap { it.archiveFile },
+    listOf("worker.mjs", "sudachi_kmp_wasm.js", "sudachi_kmp_wasm_bg.wasm").map { "ie/redstar/sudachi/$it" },
+)
+
+tasks.register("verifyCorePackaging") {
     group = "verification"
     description = "Verifies Android AAR JNI/Proguard contents and Web WASM resources."
-    val wasm = tasks.named<Jar>("wasmJsJar").flatMap { it.archiveFile }
-    dependsOn("bundleAndroidMainAar", wasm)
-    val aarFile = layout.buildDirectory.file("outputs/aar/sudachi-kmp.aar")
-    doLast {
-        val aar = aarFile.get().asFile
-        check(aar.isFile) { "Expected AAR at ${aar.absolutePath}" }
-        ZipFile(aar).use { zip ->
-            checkNoTestResources(zip)
-            listOf(
-                "jni/arm64-v8a/libsudachi_kmp.so",
-                "jni/x86_64/libsudachi_kmp.so",
-                "jni/armeabi-v7a/libsudachi_kmp.so",
-                "proguard.txt",
-            ).forEach { entry ->
-                check(zip.getEntry(entry) != null) { "Missing $entry in ${aar.name}" }
-            }
-        }
-        ZipFile(wasm.get().asFile).use { zip ->
-            checkNoTestResources(zip)
-            listOf("worker.mjs", "sudachi_kmp_wasm.js", "sudachi_kmp_wasm_bg.wasm").forEach { name ->
-                check(zip.getEntry("ie/redstar/sudachi/$name") != null) { "Missing $name in WASM KLIB" }
-            }
-        }
-    }
+    dependsOn(verifyAndroidPackaging, verifyWasmPackaging)
 }
 
 mavenPublishing {

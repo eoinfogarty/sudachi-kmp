@@ -36,7 +36,7 @@ internal fun interface TimerScheduler {
 
 internal class WasmSudachiAnalyzer(
     private val dictionaryUrl: String,
-    private val config: SudachiWebConfig,
+    private val config: SudachiWebConfig = SudachiWebConfig(),
     private val workerFactory: () -> SudachiWorkerHandle = { BrowserSudachiWorkerHandle() },
     private val timerScheduler: TimerScheduler = JsTimerScheduler,
     private val baseUrlProvider: () -> String? = ::browserBaseUrl,
@@ -61,7 +61,7 @@ internal class WasmSudachiAnalyzer(
     internal val isClosed: Boolean
         get() = closed
 
-    override suspend fun warmUp() {
+    suspend fun initialize() {
         runOperation {
             ensureInitialized()
         }
@@ -121,8 +121,8 @@ internal class WasmSudachiAnalyzer(
         val opGeneration = generation
         val initSignal = CompletableDeferred<Unit>()
         initDeferred = initSignal
-        val resolvedUrl = resolveDictionaryUrl(dictionaryUrl, baseUrlProvider())
         try {
+            val resolvedUrl = resolveDictionaryUrl(dictionaryUrl, baseUrlProvider())
             val (_, requestDeferred) = dispatchRequest { id, handle ->
                 handle.postInit(
                     id = id,

@@ -1,9 +1,3 @@
-import org.gradle.api.file.RegularFileProperty
-import org.gradle.api.tasks.InputFile
-import org.gradle.api.tasks.JavaExec
-import org.gradle.api.tasks.PathSensitive
-import org.gradle.api.tasks.PathSensitivity
-import org.gradle.process.CommandLineArgumentProvider
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -15,26 +9,9 @@ plugins {
     alias(libs.plugins.detekt)
 }
 
-abstract class PlaygroundDictionaryArgProvider : CommandLineArgumentProvider {
-    @get:InputFile
-    @get:PathSensitive(PathSensitivity.NONE)
-    abstract val dictionaryFile: RegularFileProperty
-
-    override fun asArguments(): Iterable<String> = listOf(
-        "-Dsudachi.dictionary=${dictionaryFile.get().asFile.absolutePath}",
-    )
-}
-
 val useStagedPublished = providers.gradleProperty("sudachi.testPublished").isPresent
 val publishedVersion = providers.gradleProperty("sudachi.publishedVersion").orNull
 val usePublished = useStagedPublished || publishedVersion != null
-
-val generateManifest = tasks.register<GenerateDictionaryManifestTask>("generateDictionaryManifest") {
-    group = "sudachi"
-    description = "Generates DictionaryManifest.kt from gradle/dictionary-manifest.json."
-    manifestFile.set(rootProject.layout.projectDirectory.file("gradle/dictionary-manifest.json"))
-    outputDir.set(layout.buildDirectory.dir("generated/sudachi/manifest/kotlin"))
-}
 
 kotlin {
     applyDefaultHierarchyTemplate()
@@ -85,7 +62,6 @@ kotlin {
 
     sourceSets {
         commonMain {
-            kotlin.srcDir(generateManifest.flatMap { it.outputDir })
             dependencies {
                 if (publishedVersion != null) {
                     implementation("io.github.eoinfogarty:sudachi-kmp:$publishedVersion")
@@ -120,8 +96,10 @@ kotlin {
                 runtimeOnly(project(":natives:$host"))
             }
         }
+        listOf(androidMain, jvmMain, wasmJsMain).forEach { sourceSet ->
+            sourceSet.configure { resources.srcDir(rootProject.tasks.named("compressTestDictionary")) }
+        }
         wasmJsMain {
-            resources.srcDir(rootProject.tasks.named("compressTestDictionary"))
             if (!usePublished) {
                 resources.srcDir(project(":sudachi-kmp").tasks.matching { it.name == "wasmJsProcessResources" })
             }
@@ -138,16 +116,6 @@ compose.desktop {
 compose.resources {
     packageOfResClass = "ie.redstar.sudachi.playground.generated.resources"
     generateResClass = always
-}
-
-val fetchDictTask = rootProject.tasks.named<FetchTestDictionaryTask>("fetchTestDictionary")
-
-tasks.withType<JavaExec>().configureEach {
-    dependsOn(fetchDictTask)
-    val argProvider = objects.newInstance<PlaygroundDictionaryArgProvider>().apply {
-        dictionaryFile.set(fetchDictTask.flatMap { it.outputFile })
-    }
-    jvmArgumentProviders.add(argProvider)
 }
 
 detekt {

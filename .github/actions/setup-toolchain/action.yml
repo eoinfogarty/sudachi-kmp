@@ -1,57 +1,68 @@
-name: Setup Toolchain
-description: Installs JDK 21, Rust targets, and optional Node.js, wasm-bindgen-cli, and Android NDK.
+name: Setup toolchain
+description: Set up Java and the build tools needed by this job.
 
 inputs:
-  rust-targets:
-    description: Comma or newline-separated Rust target triples to install.
-    required: false
-    default: ""
-  install-wasm:
-    description: Whether to install Node.js 22 and wasm-bindgen-cli 0.2.128.
-    required: false
-    default: "false"
-  ensure-android-ndk:
-    description: Whether to verify/install an Android NDK under ANDROID_HOME.
-    required: false
-    default: "false"
+  target:
+    description: jvm, android, ios, web, publish or pages
+    required: true
 
 runs:
   using: composite
   steps:
-    - uses: actions/setup-java@v5
+    - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
       with:
         distribution: temurin
         java-version: 21
+    - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
 
-    - uses: ilammy/msvc-dev-cmd@v1
+    # Gradle verifies the restored dictionary against the manifest before use.
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      if: inputs.target != 'publish'
+      with:
+        path: build/test-dictionary/system.dic
+        key: dictionary-${{ hashFiles('gradle/dictionary-manifest.json') }}
+        enableCrossOsArchive: true
+
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      if: inputs.target == 'ios' || inputs.target == 'publish'
+      with:
+        path: ~/.konan/dependencies
+        key: konan-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
+
+    # Gradle installs the precise Rust targets for each task. Pages and publishing
+    # consume built binaries and need no Rust tools.
+    - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      if: inputs.target != 'pages' && inputs.target != 'publish'
+      with:
+        toolchain: stable
+
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      if: inputs.target != 'pages' && inputs.target != 'publish'
+      with:
+        path: |
+          ~/.cargo/registry/cache
+          ~/.cargo/git/db
+        key: cargo-${{ runner.os }}-${{ hashFiles('rust/Cargo.lock') }}
+
+    - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
       if: runner.os == 'Windows'
 
-    - uses: actions/setup-node@v4
-      if: inputs.install-wasm == 'true'
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      if: inputs.target == 'web'
+      id: bindgen
       with:
-        node-version: 22
-
-    - uses: dtolnay/rust-toolchain@stable
-      if: inputs.rust-targets != ''
-      with:
-        targets: ${{ inputs.rust-targets }}
-
-    - uses: actions/cache@v4
-      if: inputs.install-wasm == 'true'
-      id: cache-wasm-bindgen
-      with:
-        path: ~/.cargo/bin/wasm-bindgen*
+        path: ~/.cargo/bin/wasm-bindgen
         key: wasm-bindgen-0.2.128-${{ runner.os }}-${{ runner.arch }}
 
-    - name: Install wasm-bindgen-cli 0.2.128
-      if: inputs.install-wasm == 'true' && steps.cache-wasm-bindgen.outputs.cache-hit != 'true'
+    - name: Install wasm-bindgen
+      if: inputs.target == 'web' && steps.bindgen.outputs.cache-hit != 'true'
       shell: bash
-      run: cargo install --locked wasm-bindgen-cli --version 0.2.128
+      run: cargo install --locked wasm-bindgen-cli --version 0.2.128 --bin wasm-bindgen
 
     - name: Ensure Android NDK
-      if: inputs.ensure-android-ndk == 'true'
+      if: inputs.target == 'android'
       shell: bash
       run: |
-        if [ -z "$(ls -A "$ANDROID_HOME/ndk" 2>/dev/null || true)" ]; then
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865" >/dev/null
+        if ! compgen -G "$ANDROID_HOME/ndk/*/toolchains/llvm" >/dev/null; then
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865"
         fi

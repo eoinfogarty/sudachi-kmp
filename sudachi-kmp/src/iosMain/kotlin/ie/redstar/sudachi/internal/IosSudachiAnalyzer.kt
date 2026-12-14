@@ -60,17 +60,6 @@ internal class IosSudachiAnalyzer(
         }
     }
 
-    override suspend fun warmUp() {
-        lock.lock()
-        try {
-            if (engine == null) {
-                throw SudachiException("SudachiAnalyzer is closed")
-            }
-        } finally {
-            lock.unlock()
-        }
-    }
-
     override fun close() {
         lock.lock()
         try {

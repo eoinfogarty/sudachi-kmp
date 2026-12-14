@@ -27,6 +27,11 @@ class JvmSudachiParityTest {
     }
 
     @Test
+    fun opensPackagedDictionaryWithoutPlatformSetup() = runBlocking<Unit> {
+        SudachiAnalyzer.open().use { assertSplitModes(it) }
+    }
+
+    @Test
     fun oversizedInputThrowsSudachiExceptionAndAnalyzerRemainsUsable() = runBlocking<Unit> {
         val dictFile = requireTestFile("sudachi.test.dictionary")
         SudachiAnalyzer.fromPath(dictFile.absolutePath).use { analyzer ->
@@ -69,7 +74,6 @@ class JvmSudachiParityTest {
         // Calling close() again must be an idempotent no-op.
         analyzer.close()
 
-        assertFailsWith<SudachiException> { analyzer.warmUp() }
         assertFailsWith<SudachiException> { analyzer.analyze("猫") }
     }
 

@@ -7,11 +7,11 @@ Kotlin Multiplatform Japanese morphological analyzer powered by [sudachi.rs](htt
 - **iOS**: `iosArm64`, `iosSimulatorArm64` (static `.a` archives embedded inside cinterop klibs — zero manual Xcode linker flags)
 - **Web (`wasmJs`)**: dedicated Web Worker + `wasm-bindgen` runtime (`sudachi_kmp_wasm.js`, `sudachi_kmp_wasm_bg.wasm`, `worker.mjs`) bundled as `wasmJsMain` resources
 
-Dictionaries remain external to the library so host applications control dictionary flavor (`small` / `core` / `full`), delivery, caching, and updates independently.
+Apps supply the dictionary separately. The shared `open()` API uses SudachiDict core 20261015.
 
 ## Try it locally
 
-Try the live Web Playground at https://eoinfogarty.github.io/sudachi-kmp/ or run the [Sudachi Playground and CLI examples](example/) locally.
+Run the [Sudachi Playground and CLI examples](example/) locally.
 Use JDK 21, Rust with Cargo and rustup, and an Android SDK installation for Gradle.
 The first run builds the host engine and downloads the pinned core dictionary
 (about 73 MiB compressed, 193 MiB extracted). Gradle verifies its checksums.
@@ -63,8 +63,8 @@ implementation("io.github.eoinfogarty:sudachi-kmp:0.1.0")
 The JVM artifact ships the Kotlin API and JNI loader without embedding native binaries. Add the native artifact(s) matching your target platform (or `sudachi-kmp-natives-all` during local development and tests):
 
 ```kotlin
-// Local dev / multi-OS tests
-implementation("io.github.eoinfogarty:sudachi-kmp-natives-all:0.1.0")
+// jvmMain only, for local development or multi-OS tests
+runtimeOnly("io.github.eoinfogarty:sudachi-kmp-natives-all:0.1.0")
 
 // Or target-specific artifacts for packaged desktop distributions:
 // io.github.eoinfogarty:sudachi-kmp-natives-macos-arm64:0.1.0
@@ -78,59 +78,54 @@ Android, iOS, and Web (`wasmJs`) artifacts are self-contained and require no add
 
 ## Quickstart
 
-### Android, JVM & iOS
+### One API in `commonMain`
+
+Package [SudachiDict core 20261015](#dictionary-acquisition) with your app.
+The same Kotlin code works on Android, JVM, iOS and Web.
 
 ```kotlin
-import ie.redstar.sudachi.SplitMode
 import ie.redstar.sudachi.SudachiAnalyzer
-import ie.redstar.sudachi.fromBytes
-import ie.redstar.sudachi.fromPath
 
-// Load from a filesystem path (memory-mapped via mmap on native/JVM):
-SudachiAnalyzer.fromPath("/path/to/system.dic").use { analyzer ->
-    val morphemes = analyzer.analyze("今日は学校に行きます。", SplitMode.B)
-    morphemes.forEach { token ->
-        println("${token.surface} [${token.start}..${token.endExclusive}] (${token.reading})")
+suspend fun example() {
+    SudachiAnalyzer.open().use { analyzer ->
+        val tokens = analyzer.analyze("国家公務員")
+        println(tokens.map { it.surface }) // [国家, 公務員]
     }
 }
-
-// Or load from an in-memory dictionary ByteArray:
-val analyzer = SudachiAnalyzer.fromBytes(dictionaryBytes)
 ```
 
-### Web (`wasmJs`)
+`open()` suspends until the dictionary is ready, including Web Worker startup.
+For interactive apps, open once, reuse the analyzer across requests and close it on disposal.
+See the [shared Playground ViewModel](example/composeApp/src/commonMain/kotlin/ie/redstar/sudachi/playground/ui/AnalyzerViewModel.kt).
 
-```kotlin
-import ie.redstar.sudachi.SplitMode
-import ie.redstar.sudachi.SudachiAnalyzer
-import ie.redstar.sudachi.SudachiWebConfig
-import ie.redstar.sudachi.fromUrl
+| Target | Default dictionary location |
+| --- | --- |
+| Android | `src/androidMain/resources/system.dic.gz` in a KMP module or `src/main/resources/system.dic.gz` in an Android app |
+| JVM | `src/jvmMain/resources/system.dic.gz` or `src/main/resources/system.dic.gz` in a JVM app |
+| iOS | Add uncompressed `system.dic` to the app target's Copy Bundle Resources phase in Xcode |
+| Web | Serve `system.dic.gz` beside the page, e.g. via `src/wasmJsMain/resources/` |
 
-// Lazy initialization: defers Web Worker startup and dictionary fetch/loading
-// until warmUp() or the first analyze() call.
-val analyzer = SudachiAnalyzer.fromUrl(
-    dictionaryUrl = "./system.dic.gz",
-    config = SudachiWebConfig(
-        expectedDictionaryBytes = 202_236_003L,
-        opfsCacheName = "sudachi-system-core-20261015.dic",
-        idleTimeoutMs = 60_000L,
-    ),
-)
+The [Playground build](example/composeApp/build.gradle.kts) shares one generated gzip file
+between Android, JVM and Web. Android and JVM stream it to disk for memory mapping.
+iOS maps the bundle file directly. Web streams it into WASM in a dedicated worker.
 
-analyzer.warmUp()
-val morphemes = analyzer.analyze("寿司を食べました。", SplitMode.B)
-analyzer.close()
-```
+The library derives the extracted file name and expected size from its [dictionary manifest](gradle/dictionary-manifest.json).
+Android and JVM reuse the extracted dictionary. Web caches it in browser storage (OPFS)
+when available and can restart its worker after an idle period. iOS reads directly
+from the bundle. You do not need to configure caching or initialize the worker.
+
+For a different dictionary, Android, JVM and iOS also support `fromPath` and `fromBytes`.
+On Web, `fromUrl` loads a custom dictionary on first analysis.
 
 ## Dictionary Acquisition
 
-Download a prebuilt dictionary from [SudachiDict](https://github.com/WorksApplications/SudachiDict) (`small`, `core`, or `full`). For example, to extract `system.dic` from the tested `SudachiDict core` `20261015` wheel and optionally gzip it for Web hosting:
+Download a prebuilt dictionary from [SudachiDict](https://github.com/WorksApplications/SudachiDict) (`small`, `core`, or `full`). For example, to extract `system.dic` from the tested `SudachiDict core` `20261015` wheel and prepare its compressed copy:
 
 ```bash
 curl -fsSLO https://github.com/WorksApplications/SudachiDict/releases/download/v20261015/sudachidict_core-20261015-py3-none-any.whl
 unzip -p sudachidict_core-20261015-py3-none-any.whl sudachidict_core/resources/system.dic > system.dic
 
-# Optional: compress for Web (`fromUrl("./system.dic.gz")`, decompressed via DecompressionStream)
+# Keep the original file for iOS and use the compressed copy on Android, JVM and Web.
 gzip -k -9 system.dic
 ```
 
@@ -172,7 +167,7 @@ for iOS, and Chrome plus `wasm-bindgen-cli` 0.2.128 for browser tests.
 JVM, Android device, iOS Simulator and browser tests share the same
 [30-case corpus](sudachi-kmp/src/commonTest/resources/sudachi-corpus-reference.json).
 They check token fields, UTF-16 offsets, split modes and closed analyzers.
-The device test unpacks the dictionary from its test APK into temporary storage.
+The device test uses the shared loader to extract and cache the test APK dictionary.
 No manual file transfer is needed.
 
 To inspect the AAR, WASM KLIB and available desktop JARs, build them first.
@@ -190,6 +185,20 @@ Run these commands separately so Gradle resolves the published metadata.
   :sudachi-kmp:publishWasmJsPublicationToSmokeRepoRepository
 ./gradlew -Psudachi.testPublished :example:composeApp:wasmJsBrowserDistribution
 ```
+
+## Releases and the Web Playground
+
+Once the repository is public, select **GitHub Actions** under **Settings → Pages → Build and deployment → Source**.
+
+1. Push a version tag such as `v0.1.0`. The [release workflow](.github/workflows/release.yml)
+   runs [CI](.github/workflows/ci.yml) on that tag, packages the tested binaries,
+   stages the signed artifacts on Maven Central and creates a draft GitHub release.
+2. Release the deployment in the Central Portal and confirm the version is available.
+3. Publish the GitHub draft. [Deploy Playground](.github/workflows/pages.yml) builds
+   the tagged example against that version from Maven Central and deploys the
+   [Web Playground](https://eoinfogarty.github.io/sudachi-kmp/).
+
+To redeploy an existing release, run **Deploy Playground** with its version without the `v` prefix.
 
 ## License
 

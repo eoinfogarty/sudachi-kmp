@@ -70,7 +70,6 @@ internal suspend fun assertSplitModes(analyzer: SudachiAnalyzer) {
 
 internal suspend fun assertAnalyzerContract(analyzer: SudachiAnalyzer, reference: List<ReferenceCase>) {
     analyzer.use {
-        it.warmUp()
         assertTrue(it.analyze("").isEmpty())
         assertReferenceCorpus(it, reference)
         assertSplitModes(it)
@@ -80,6 +79,5 @@ internal suspend fun assertAnalyzerContract(analyzer: SudachiAnalyzer, reference
         assertEquals(3, particle.endExclusive)
     }
     analyzer.close()
-    assertFailsWith<SudachiException> { analyzer.warmUp() }
     assertFailsWith<SudachiException> { analyzer.analyze("猫") }
 }

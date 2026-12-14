@@ -1,126 +1,155 @@
 name: CI
 
 on:
+  pull_request:
+    paths-ignore: ['**/*.md', 'docs/**']
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
+    paths-ignore: ['**/*.md', 'docs/**']
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 jobs:
-  macos:
-    name: macOS (arm64/x64, iOS, Android, WASM)
-    runs-on: macos-15
+  jvm:
+    name: JVM (${{ matrix.platform }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: linux-x64, runner: ubuntu-24.04 }
+          - { platform: linux-arm64, runner: ubuntu-24.04-arm }
+          - { platform: macos-arm64, runner: macos-15 }
+          - { platform: macos-x64, runner: macos-15-intel }
+          - { platform: windows-x64, runner: windows-2025 }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/setup-toolchain
         with:
-          rust-targets: >
-            aarch64-apple-darwin,
-            x86_64-apple-darwin,
-            aarch64-apple-ios,
-            aarch64-apple-ios-sim,
-            wasm32-unknown-unknown,
-            aarch64-linux-android,
-            x86_64-linux-android,
-            armv7-linux-androideabi
-          install-wasm: "true"
-          ensure-android-ndk: "true"
+          target: jvm
 
-      - name: Fetch dictionary and build all native targets
-        run: |
-          ./gradlew fetchTestDictionary :natives:macos-arm64:buildNative :natives:macos-x64:buildNative buildSudachiIos buildSudachiAndroid buildSudachiWasm --no-configuration-cache
+      - name: Test JNI and verify the host JAR
+        run: >-
+          ${{ runner.os == 'Windows' && './gradlew.bat' || './gradlew' }}
+          :sudachi-kmp:jvmTest :natives:${{ matrix.platform }}:verifyNativeJar
+          --no-configuration-cache
 
-      - name: Run quality checks, corpus parity, tests, and packaging verification
-        run: |
-          ./gradlew detekt apiCheck \
-            :sudachi-kmp:jvmTest \
-            :sudachi-kmp:iosSimulatorArm64Test \
-            :sudachi-kmp:testAndroidHostTest \
-            verifyPackaging \
-            --no-configuration-cache
+      - name: Check Kotlin sources and JVM examples
+        if: matrix.platform == 'linux-x64'
+        run: ./gradlew detekt :example:composeApp:jvmTest :example:cli:run --no-configuration-cache
 
-      - name: Build iOS Playground app for Simulator
-        run: |
-          xcodebuild -project example/iosApp/iosApp.xcodeproj \
-            -scheme iosApp \
-            -destination 'generic/platform=iOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO \
-            build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: github.ref_type == 'tag'
+        with:
+          name: ${{ matrix.platform }}
+          path: build/native/jvm/${{ matrix.platform }}/
+          if-no-files-found: error
+          retention-days: 1
 
-  linux-x64:
-    name: Linux x64 (JVM, Android, WASM)
-    runs-on: ubuntu-latest
+  android:
+    name: Android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/setup-toolchain
         with:
-          rust-targets: >
-            x86_64-unknown-linux-gnu,
-            wasm32-unknown-unknown,
-            aarch64-linux-android,
-            x86_64-linux-android,
-            armv7-linux-androideabi
-          install-wasm: "true"
-          ensure-android-ndk: "true"
+          target: android
 
-      - name: Fetch dictionary and build Linux x64, Android, and WASM targets
-        run: ./gradlew fetchTestDictionary buildSudachiJvm buildSudachiAndroid buildSudachiWasm --no-configuration-cache
+      - name: Check host contracts, all three AAR ABIs and the Playground
+        run: >-
+          ./gradlew :sudachi-kmp:testAndroidHostTest :sudachi-kmp:verifyAndroidPackaging
+          :example:androidApp:assembleDebug --no-configuration-cache
 
-      - name: Run quality checks, corpus parity, tests, and packaging verification
+      - name: Make room for the Android emulator and enable KVM
         run: |
-          ./gradlew detekt apiCheck \
-            :sudachi-kmp:jvmTest \
-            :sudachi-kmp:testAndroidHostTest \
-            :sudachi-kmp:wasmJsBrowserTest \
-            verifyPackaging \
-            :example:cli:run \
-            :example:composeApp:jvmTest \
-            :example:androidApp:assembleDebug \
-            :example:composeApp:wasmJsBrowserDevelopmentExecutableDistribution \
-            :sudachi-kmp:publishKotlinMultiplatformPublicationToSmokeRepoRepository \
-            :sudachi-kmp:publishWasmJsPublicationToSmokeRepoRepository \
-            --no-configuration-cache
+          # API 34 requires over 7 GiB for userdata even with a smaller AVD disk setting.
+          sudo rm -rf /usr/share/dotnet /usr/local/.ghcup
+          df -h "$HOME"
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
 
-      - name: Bundle the production example from the staged Maven package
-        run: ./gradlew -Psudachi.testPublished :example:composeApp:wasmJsBrowserDistribution --no-configuration-cache
-
-      - name: Enable emulator acceleration
-        run: sudo setfacl -m "u:$(id -un):rw" /dev/kvm
-
-      - name: Run Android JNI and corpus tests on an emulator
-        uses: reactivecircus/android-emulator-runner@v2
+      - name: Test JNI and the dictionary on Android
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 34
           arch: x86_64
+          emulator-boot-timeout: 300
           script: ./gradlew :sudachi-kmp:connectedAndroidDeviceTest --no-configuration-cache
 
-  linux-arm64:
-    name: Linux arm64 (JVM)
-    runs-on: ubuntu-24.04-arm
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: github.ref_type == 'tag'
+        with:
+          name: android
+          path: build/native/android/
+          if-no-files-found: error
+          retention-days: 1
+
+  ios:
+    name: iOS
+    runs-on: macos-15
+    timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/setup-toolchain
         with:
-          rust-targets: aarch64-unknown-linux-gnu
+          target: ios
 
-      - name: Fetch dictionary, build Linux arm64, and run JVM parity tests
-        run: ./gradlew fetchTestDictionary buildSudachiJvm :sudachi-kmp:jvmTest :natives:linux-arm64:verifyNativeJar --no-configuration-cache
+      - name: Compile for device and run simulator tests
+        run: >-
+          ./gradlew :sudachi-kmp:compileKotlinIosArm64 :sudachi-kmp:iosSimulatorArm64Test
+          --no-configuration-cache
 
-  windows-x64:
-    name: Windows x64 (JVM)
-    runs-on: windows-latest
+      - name: Build the Playground for Simulator
+        run: >-
+          xcodebuild -project example/iosApp/iosApp.xcodeproj -scheme iosApp
+          -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: github.ref_type == 'tag'
+        with:
+          name: ios
+          path: build/native/ios/
+          if-no-files-found: error
+          retention-days: 1
+
+  web:
+    name: Web and published API
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/setup-toolchain
         with:
-          rust-targets: x86_64-pc-windows-msvc
+          target: web
 
-      - name: Fetch dictionary, build Windows x64, and run JVM parity tests
-        run: .\gradlew.bat fetchTestDictionary buildSudachiJvm :sudachi-kmp:jvmTest :natives:windows-x64:verifyNativeJar --no-configuration-cache
+      # apiCheck also builds the Wasm target. Keep it on the runner that has wasm-bindgen.
+      - name: Check API, browser tests and the staged Maven package
+        shell: bash
+        run: |
+          flags=(--no-configuration-cache)
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            flags+=("-PVERSION_NAME=${GITHUB_REF_NAME#v}")
+          fi
+          ./gradlew "${flags[@]}" apiCheck :sudachi-kmp:wasmJsBrowserTest \
+            :sudachi-kmp:verifyWasmPackaging \
+            :sudachi-kmp:publishKotlinMultiplatformPublicationToSmokeRepoRepository \
+            :sudachi-kmp:publishWasmJsPublicationToSmokeRepoRepository
+          ./gradlew "${flags[@]}" -Psudachi.testPublished :example:composeApp:wasmJsBrowserDistribution
+          bash .github/check-playground.sh example/composeApp/build/dist/wasmJs/productionExecutable
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: github.ref_type == 'tag'
+        with:
+          name: sudachi-wasm
+          path: |
+            build/sudachi-wasm/*.js
+            build/sudachi-wasm/*.wasm
+          if-no-files-found: error
+          retention-days: 1

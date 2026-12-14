@@ -28,12 +28,6 @@ internal class JniSudachiAnalyzer(
         }
     }
 
-    override suspend fun warmUp() {
-        lock.read {
-            requireHandle()
-        }
-    }
-
     private fun requireHandle(): Long {
         val activeHandle = handle
         if (activeHandle == 0L) {

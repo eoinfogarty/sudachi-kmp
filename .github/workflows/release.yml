@@ -2,193 +2,61 @@ name: Release
 
 on:
   push:
-    tags:
-      - "v*"
-  workflow_dispatch:
-    inputs:
-      version:
-        description: "Release version to publish (e.g. 0.1.0)"
-        required: true
-        default: "0.1.0"
+    tags: ['v[0-9]*']
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  build-macos:
-    name: Build macOS & iOS natives
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup-toolchain
-        with:
-          rust-targets: >
-            aarch64-apple-darwin,
-            x86_64-apple-darwin,
-            aarch64-apple-ios,
-            aarch64-apple-ios-sim
-
-      - name: Build macOS arm64, macOS x64, and iOS binaries
-        run: |
-          ./gradlew :natives:macos-arm64:buildNative :natives:macos-x64:buildNative buildSudachiIos --no-configuration-cache
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: natives-jvm-macos-arm64
-          path: build/native/jvm/macos-arm64/
-      - uses: actions/upload-artifact@v4
-        with:
-          name: natives-jvm-macos-x64
-          path: build/native/jvm/macos-x64/
-      - uses: actions/upload-artifact@v4
-        with:
-          name: natives-ios
-          path: build/native/ios/
-
-  build-linux-x64-android-wasm:
-    name: Build Linux x64, Android & WASM
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup-toolchain
-        with:
-          rust-targets: >
-            x86_64-unknown-linux-gnu,
-            wasm32-unknown-unknown,
-            aarch64-linux-android,
-            x86_64-linux-android,
-            armv7-linux-androideabi
-          install-wasm: "true"
-          ensure-android-ndk: "true"
-
-      - name: Build Linux x64, Android (3 ABIs), and WASM and verify parity
-        run: ./gradlew fetchTestDictionary buildSudachiJvm buildSudachiAndroid buildSudachiWasm :sudachi-kmp:wasmJsBrowserTest --no-configuration-cache
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: natives-jvm-linux-x64
-          path: build/native/jvm/linux-x64/
-      - uses: actions/upload-artifact@v4
-        with:
-          name: natives-android
-          path: build/native/android/
-      - uses: actions/upload-artifact@v4
-        with:
-          name: sudachi-wasm
-          path: build/sudachi-wasm/
-
-  build-linux-arm64:
-    name: Build Linux arm64 native
-    runs-on: ubuntu-24.04-arm
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup-toolchain
-        with:
-          rust-targets: aarch64-unknown-linux-gnu
-
-      - name: Build Linux arm64 native binary
-        run: ./gradlew buildSudachiJvm --no-configuration-cache
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: natives-jvm-linux-arm64
-          path: build/native/jvm/linux-arm64/
-
-  build-windows-x64:
-    name: Build Windows x64 native
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup-toolchain
-        with:
-          rust-targets: x86_64-pc-windows-msvc
-
-      - name: Build Windows x64 native binary
-        run: .\gradlew.bat buildSudachiJvm --no-configuration-cache
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: natives-jvm-windows-x64
-          path: build/native/jvm/windows-x64/
+  verify:
+    uses: ./.github/workflows/ci.yml
 
   publish:
-    name: Verify & Publish to Maven Central
+    needs: verify
     runs-on: macos-15
-    needs:
-      - build-macos
-      - build-linux-x64-android-wasm
-      - build-linux-arm64
-      - build-windows-x64
+    timeout-minutes: 35
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup-toolchain
         with:
-          install-wasm: "true"
+          target: publish
 
-      - uses: actions/download-artifact@v4
+      # Artifact names match the platform directories expected by Gradle.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: natives-jvm-macos-arm64
-          path: build/native/jvm/macos-arm64
-      - uses: actions/download-artifact@v4
+          pattern: '{linux,macos,windows}-*'
+          path: build/native/jvm
+          digest-mismatch: error
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: natives-jvm-macos-x64
-          path: build/native/jvm/macos-x64
-      - uses: actions/download-artifact@v4
-        with:
-          name: natives-jvm-linux-x64
-          path: build/native/jvm/linux-x64
-      - uses: actions/download-artifact@v4
-        with:
-          name: natives-jvm-linux-arm64
-          path: build/native/jvm/linux-arm64
-      - uses: actions/download-artifact@v4
-        with:
-          name: natives-jvm-windows-x64
-          path: build/native/jvm/windows-x64
-      - uses: actions/download-artifact@v4
-        with:
-          name: natives-android
-          path: build/native/android
-      - uses: actions/download-artifact@v4
-        with:
-          name: natives-ios
-          path: build/native/ios
-      - uses: actions/download-artifact@v4
+          pattern: '{android,ios}'
+          path: build/native
+          digest-mismatch: error
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: sudachi-wasm
           path: build/sudachi-wasm
+          digest-mismatch: error
 
-      - name: Resolve release version
-        id: version
+      - name: Verify the assembled release
+        shell: bash
         run: |
-          if [[ "${{ github.ref_type }}" == "tag" ]]; then
-            echo "value=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
-          else
-            echo "value=${{ inputs.version }}" >> "$GITHUB_OUTPUT"
-          fi
+          test -s build/native/ios/ios-arm64/libsudachi_kmp.a
+          test -s build/native/ios/ios-simulator-arm64/libsudachi_kmp.a
+          ./gradlew verifyPackaging --no-configuration-cache -PVERSION_NAME="${GITHUB_REF_NAME#v}" \
+            -Psudachi.usePrebuilt=true -Psudachi.requireNatives=true
+          (cd build && find native sudachi-wasm -type f ! -name '*.sha256' | sort | xargs shasum -a 256) \
+            > build/checksums-sha256.txt
 
-      - name: Verify all prebuilt artifacts, tests, and quality gates
-        run: |
-          ./gradlew \
-            -PVERSION_NAME="${{ steps.version.outputs.value }}" \
-            -Psudachi.usePrebuilt=true \
-            -Psudachi.requireNatives=true \
-            detekt apiCheck \
-            :sudachi-kmp:jvmTest \
-            :sudachi-kmp:iosSimulatorArm64Test \
-            :sudachi-kmp:testAndroidHostTest \
-            verifyPackaging \
-            :sudachi-kmp:wasmJsBrowserTest \
-            :sudachi-kmp:publishKotlinMultiplatformPublicationToSmokeRepoRepository \
-            :sudachi-kmp:publishWasmJsPublicationToSmokeRepoRepository \
-            --no-configuration-cache
-
-      - name: Bundle the production example from the staged Maven package
-        run: |
-          ./gradlew -PVERSION_NAME="${{ steps.version.outputs.value }}" -Psudachi.usePrebuilt=true \
-            -Psudachi.testPublished :example:composeApp:wasmJsBrowserDistribution --no-configuration-cache
-
-      - name: Publish all artifacts to Maven Central
+      - name: Sign and stage on Maven Central
         env:
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
@@ -196,27 +64,14 @@ jobs:
           ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
           ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
-          ./gradlew \
-            -PVERSION_NAME="${{ steps.version.outputs.value }}" \
-            -Psudachi.usePrebuilt=true \
-            -Psudachi.requireNatives=true \
-            publishToMavenCentral \
-            --no-configuration-cache
+          : "${ORG_GRADLE_PROJECT_signingInMemoryKey:?Missing SIGNING_KEY}"
+          ./gradlew publishToMavenCentral --no-configuration-cache -PVERSION_NAME="${GITHUB_REF_NAME#v}" \
+            -Psudachi.usePrebuilt=true -Psudachi.requireNatives=true
 
-      # publishToMavenCentral defaults to manual Central Portal release; keep the GitHub Release in draft
-      # until signed Central Portal artifacts and coordinate resolution are confirmed.
-      - name: Generate checksum manifest and create draft GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+      # Publish the draft after confirming the version is available on Central.
+      - name: Draft GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p build/release
-          (
-            cd build
-            find native sudachi-wasm -type f \( -name '*.so' -o -name '*.dylib' -o -name '*.dll' -o -name '*.a' -o -name '*.wasm' -o -name '*.js' \) | sort | xargs shasum -a 256
-          ) > build/release/checksums-sha256.txt
-          gh release create "${{ github.ref_name }}" \
-            build/release/checksums-sha256.txt \
-            --draft \
-            --title "sudachi-kmp ${{ steps.version.outputs.value }}" \
-            --generate-notes
+          gh release create "$GITHUB_REF_NAME" build/checksums-sha256.txt \
+            --verify-tag --draft --title "sudachi-kmp ${GITHUB_REF_NAME#v}" --generate-notes

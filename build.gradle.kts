@@ -243,9 +243,8 @@ tasks.register("verifyPackaging") {
 
     val androidSoPresent = layout.buildDirectory.file("native/android/arm64-v8a/libsudachi_kmp.so").get().asFile.isFile
     val wasmPresent = layout.buildDirectory.file("sudachi-wasm/sudachi_kmp_wasm_bg.wasm").get().asFile.isFile
-    if (requireNatives || (androidSoPresent && wasmPresent)) {
-        dependsOn(":sudachi-kmp:verifyCorePackaging")
-    }
+    if (requireNatives || androidSoPresent) dependsOn(":sudachi-kmp:verifyAndroidPackaging")
+    if (requireNatives || wasmPresent) dependsOn(":sudachi-kmp:verifyWasmPackaging")
 
     nativeBinaries.forEach { (platform, libName) ->
         val binary = layout.buildDirectory.file("native/jvm/$platform/$libName").get().asFile
