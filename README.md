@@ -13,7 +13,7 @@ A Japanese tokenizer and morphological analyser for Kotlin Multiplatform, powere
 | Target | Support and setup |
 | --- | --- |
 | Android | API 24+ |
-| JVM | Java 17+; requires the native runtime artifact |
+| JVM | Java 17+ and a native runtime artifact. macOS (Intel and Apple Silicon), Windows (x64), and Linux (x64 and ARM64, including Raspberry Pi on 64-bit Linux). |
 | iOS | ARM64 device and ARM64 simulator; dictionary packaging via direct Xcode integration |
 | Web | Kotlin/Wasm in the browser (`wasmJs`), not Kotlin/JS |
 
