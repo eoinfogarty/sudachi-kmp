@@ -1,8 +1,23 @@
 # sudachi-kmp
 
-Split Japanese text into words, look up their readings, and find their dictionary forms.
-sudachi-kmp brings [sudachi.rs](https://github.com/WorksApplications/sudachi.rs) to
-Kotlin Multiplatform, with one API for Android, JVM, iOS, and Web (`wasmJs`).
+A Japanese tokenizer and morphological analyser for Kotlin Multiplatform, powered by [Sudachi.rs](https://github.com/WorksApplications/sudachi.rs). One API splits Japanese text into tokens and returns their readings, dictionary forms and UTF-16 offsets. For example, in `ご飯を食べました。`, the token `食べ` has the dictionary form `食べる`.
+
+**[Try the browser Playground](https://eoinfogarty.github.io/sudachi-kmp/)** · **[Maven Central](https://central.sonatype.com/artifact/io.github.eoinfogarty/sudachi-kmp)**
+
+## Installation at a glance
+
+- **Library:** `io.github.eoinfogarty:sudachi-kmp:0.1.0` in `commonMain`.
+- **Dictionary:** Apply `io.github.eoinfogarty.sudachi` version `0.1.0` to download, verify and package SudachiDict Core. The dictionary is separate from the library artifact.
+- **JVM only:** Add `io.github.eoinfogarty:sudachi-kmp-natives-all:0.1.0` at runtime, or use the matching platform-specific native artifact.
+
+| Target | Support and setup |
+| --- | --- |
+| Android | API 24+ |
+| JVM | Java 17+; requires the native runtime artifact |
+| iOS | ARM64 device and ARM64 simulator; dictionary packaging via direct Xcode integration |
+| Web | Kotlin/Wasm in the browser (`wasmJs`), not Kotlin/JS |
+
+## Tokenize Japanese text
 
 ```kotlin
 import ie.redstar.sudachi.SudachiAnalyzer
